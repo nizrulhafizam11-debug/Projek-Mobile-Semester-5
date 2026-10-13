@@ -27,6 +27,17 @@
         <activity android:name=".NotifikasiActivity" />
         <activity android:name=".ServiceKomputerActivity" />
         <activity android:name=".TrackerActivity" />
+        <activity android:name=".InternetWifiActivity" />
+        <activity android:name=".PasangBaruWifiActivity" />
+        <activity android:name=".UpgradePaketWifiActivity" />
+        <activity android:name=".TagihanWifiActivity" />
+        <activity android:name=".BayarWifiActivity" />
+        <activity android:name=".HasilPembayaranWifiActivity" />
+        <activity android:name=".CekBantuanActivity" />
+        <activity android:name=".PilihMasalahActivity" />
+        <activity android:name=".PertanyaanDiagnosisActivity" />
+        <activity android:name=".HasilDiagnosisActivity" />
+        <activity android:name=".BantuanTeknisiActivity" />
     </application>
 
 </manifest>

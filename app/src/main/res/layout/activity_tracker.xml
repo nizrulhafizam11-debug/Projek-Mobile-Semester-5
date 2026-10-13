@@ -18,15 +18,16 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
 
-            <!-- Header Banner -->
+            <!-- 1. Header Banner -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_banner_gradient"
                 android:backgroundTint="#EBF2FE"
-                android:paddingTop="24dp">
+                android:paddingTop="36dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -50,19 +51,16 @@
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
-                        android:text="Tiket servis"
+                        android:text="Tracker Status"
                         android:textColor="@color/text_title"
-                        android:textSize="20sp"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
 
                     <ImageView
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:background="@drawable/bg_circle_avatar"
-                        android:backgroundTint="#E2E8F0"
-                        android:src="@drawable/ic_user_avatar"
-                        android:padding="6dp"
-                        app:tint="#64748B" />
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_tool"
+                        app:tint="@color/primary_blue" />
                 </LinearLayout>
             </FrameLayout>
 
@@ -70,14 +68,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:paddingStart="16dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="16dp">
 
-                <!-- Tiket Diterima Card -->
+                <!-- 2. Header Status Ringkasan Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    app:cardBackgroundColor="@color/white"
+                    app:cardBackgroundColor="@color/card_background"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/card_stroke"
@@ -89,7 +88,7 @@
                         android:orientation="vertical"
                         android:padding="16dp">
 
-                        <!-- Status badge + Ubah Data -->
+                        <!-- ID Tiket & Status Badge -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -97,71 +96,51 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tvHeaderTiketId"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="#TC-2024-0087"
+                                android:textColor="@color/text_subtitle"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvHeaderStatusBadge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:background="@drawable/bg_badge_baru"
-                                android:backgroundTint="#DCFCE7"
+                                android:backgroundTint="#EFF6FF"
                                 android:paddingStart="10dp"
                                 android:paddingTop="4dp"
                                 android:paddingEnd="10dp"
                                 android:paddingBottom="4dp"
-                                android:text="Terkonfirmasi"
-                                android:textColor="#059669"
+                                android:text="Sedang Diperbaiki"
+                                android:textColor="@color/primary_blue"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
-
-                            <View
-                                android:layout_width="0dp"
-                                android:layout_height="1dp"
-                                android:layout_weight="1" />
-
-
                         </LinearLayout>
 
-                        <!-- Title -->
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="Tiket Diterima"
-                            android:textColor="@color/text_title"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="#TKT - #SNV-2026-089"
-                            android:textColor="@color/text_muted"
-                            android:textSize="12sp" />
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginTop="16dp"
-                            android:layout_marginBottom="16dp"
-                            android:background="@color/card_stroke_subtle" />
-
-                        <!-- Perangkat Servis -->
+                        <!-- Nama Perangkat -->
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
                             <FrameLayout
                                 android:layout_width="40dp"
                                 android:layout_height="40dp"
-                                android:background="@drawable/bg_icon_container"
-                                android:backgroundTint="#EFF6FF">
+                                android:background="@drawable/bg_icon_container">
 
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:id="@+id/ivDeviceIcon"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:layout_gravity="center"
                                     android:src="@drawable/ic_laptop"
-                                    app:tint="#2563EB" />
+                                    app:tint="@color/primary_blue" />
                             </FrameLayout>
 
                             <LinearLayout
@@ -172,228 +151,33 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/tvHeaderPerangkat"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Perangkat Servis"
-                                    android:textColor="@color/text_subtitle"
-                                    android:textSize="12sp" />
+                                    android:text="Laptop Asus ROG Strix G15"
+                                    android:textColor="@color/text_title"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tvHeaderSubtext"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Lenovo ThinkPad T490"
-                                    android:textColor="@color/text_title"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <!-- Keluhan Pelanggan -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:background="@drawable/bg_search_bar"
-                            android:backgroundTint="#FFF9C4"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:padding="12dp">
-
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:src="@drawable/ic_bell"
-                                app:tint="#D97706" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:text="Keluhan Pelanggan"
-                                android:textColor="#D97706"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:text="— Baca Selengkap"
-                                android:textColor="#D97706"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <!-- Keluhan Detail -->
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Layar flickering dan tiba-tiba blue screen saat rendering video."
-                            android:textColor="@color/text_subtitle"
-                            android:textSize="13sp"
-                            android:lineSpacingExtra="2dp" />
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginTop="16dp"
-                            android:layout_marginBottom="16dp"
-                            android:background="@color/card_stroke_subtle" />
-
-                        <!-- Penjemputan Teknisi -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <FrameLayout
-                                android:layout_width="40dp"
-                                android:layout_height="40dp"
-                                android:background="@drawable/bg_icon_container"
-                                android:backgroundTint="#EFF6FF">
-
-                                <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:layout_gravity="center"
-                                    android:src="@drawable/ic_support_box"
-                                    app:tint="#2563EB" />
-                            </FrameLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Penjemputan Teknisi"
+                                    android:text="Layanan Service Komputer &amp; Hardware"
                                     android:textColor="@color/text_subtitle"
-                                    android:textSize="12sp" />
-
-                                <LinearLayout
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <ImageView
-                                        android:layout_width="14dp"
-                                        android:layout_height="14dp"
-                                        android:src="@drawable/ic_location_pin"
-                                        app:tint="#2563EB" />
-
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginStart="4dp"
-                                        android:text="Apartemen Sudirman Tower A Lt. 12 No. 1204, Jakarta Selatan"
-                                        android:textColor="@color/text_body"
-                                        android:textSize="13sp" />
-                                </LinearLayout>
+                                    android:textSize="11.5sp" />
                             </LinearLayout>
                         </LinearLayout>
-
-                        <!-- Kontak Pelanggan -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <FrameLayout
-                                android:layout_width="40dp"
-                                android:layout_height="40dp"
-                                android:background="@drawable/bg_icon_container"
-                                android:backgroundTint="#DCFCE7">
-
-                                <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
-                                    android:layout_gravity="center"
-                                    android:src="@drawable/ic_phone"
-                                    app:tint="#16A34A" />
-                            </FrameLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Kontak Pelanggan"
-                                    android:textColor="@color/text_subtitle"
-                                    android:textSize="12sp" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="+62 0812-3456-7890"
-                                    android:textColor="@color/text_title"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <FrameLayout
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_circle_avatar"
-                            android:backgroundTint="#DBEAFE">
-
-                            <ImageView
-                                android:layout_width="24dp"
-                                android:layout_height="24dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_user_avatar"
-                                app:tint="#2563EB" />
-                        </FrameLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Status Servis Real-time -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="12dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="wrap_content"
-                        android:text="Status Servis Real-time"
-                        android:textColor="@color/text_title"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Diperbarui: 11:04 WIB"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <!-- Timeline Card -->
+                <!-- 3. Timeline Vertikal 4 Tahap Utama -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    app:cardBackgroundColor="@color/white"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/card_background"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/card_stroke"
@@ -405,34 +189,49 @@
                         android:orientation="vertical"
                         android:padding="16dp">
 
-                        <!-- Step 1: Permintaan Dibuat - DONE -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Perkembangan Servis"
+                            android:textColor="@color/text_title"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <!-- TAHAP 1: Tiket Diterima -->
                         <LinearLayout
+                            android:id="@+id/rowStep1"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
                             android:orientation="horizontal">
 
+                            <!-- Indicator + Vertical Line -->
                             <LinearLayout
                                 android:layout_width="32dp"
-                                android:layout_height="wrap_content"
+                                android:layout_height="match_parent"
                                 android:gravity="center_horizontal"
                                 android:orientation="vertical">
 
                                 <FrameLayout
-                                    android:layout_width="28dp"
-                                    android:layout_height="28dp"
+                                    android:id="@+id/circleStep1"
+                                    android:layout_width="32dp"
+                                    android:layout_height="32dp"
                                     android:background="@drawable/bg_circle_green">
+
                                     <ImageView
-                                        android:layout_width="14dp"
-                                        android:layout_height="14dp"
+                                        android:id="@+id/iconStep1"
+                                        android:layout_width="16dp"
+                                        android:layout_height="16dp"
                                         android:layout_gravity="center"
                                         android:src="@drawable/ic_check"
                                         app:tint="@color/white" />
                                 </FrameLayout>
 
                                 <View
+                                    android:id="@+id/lineStep1"
                                     android:layout_width="2dp"
-                                    android:layout_height="50dp"
-                                    android:layout_gravity="center_horizontal"
+                                    android:layout_height="match_parent"
+                                    android:minHeight="48dp"
                                     android:background="@color/indicator_green" />
                             </LinearLayout>
 
@@ -450,61 +249,151 @@
                                     android:orientation="horizontal">
 
                                     <TextView
+                                        android:id="@+id/tvTitleStep1"
                                         android:layout_width="0dp"
                                         android:layout_weight="1"
                                         android:layout_height="wrap_content"
-                                        android:text="Permintaan Dibuat"
+                                        android:text="Tiket Diterima"
                                         android:textColor="@color/text_title"
-                                        android:textSize="14sp"
+                                        android:textSize="13.5sp"
                                         android:textStyle="bold" />
 
                                     <TextView
+                                        android:id="@+id/tvTimeStep1"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="10:00 WIB"
+                                        android:text="13 Okt, 09:30 WIB"
                                         android:textColor="@color/text_muted"
-                                        android:textSize="12sp" />
+                                        android:textSize="11sp" />
                                 </LinearLayout>
 
                                 <TextView
+                                    android:id="@+id/tvDescStep1"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:text="Pesanan Anda telah diterima di sistem TechCare."
+                                    android:layout_marginTop="3dp"
+                                    android:text="Permintaan servis berhasil diterima oleh penyedia layanan."
                                     android:textColor="@color/text_subtitle"
-                                    android:textSize="12sp"
+                                    android:textSize="11.5sp"
                                     android:lineSpacingExtra="2dp" />
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- Step 2: Teknisi Menuju Lokasi - ACTIVE -->
+                        <!-- TAHAP 2: Menunggu Pemeriksaan -->
                         <LinearLayout
+                            android:id="@+id/rowStep2"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal">
 
+                            <!-- Indicator + Vertical Line -->
                             <LinearLayout
                                 android:layout_width="32dp"
-                                android:layout_height="wrap_content"
+                                android:layout_height="match_parent"
                                 android:gravity="center_horizontal"
                                 android:orientation="vertical">
 
                                 <FrameLayout
-                                    android:layout_width="28dp"
-                                    android:layout_height="28dp"
-                                    android:background="@drawable/bg_circle_blue">
+                                    android:id="@+id/circleStep2"
+                                    android:layout_width="32dp"
+                                    android:layout_height="32dp"
+                                    android:background="@drawable/bg_circle_green">
+
                                     <ImageView
-                                        android:layout_width="14dp"
-                                        android:layout_height="14dp"
+                                        android:id="@+id/iconStep2"
+                                        android:layout_width="16dp"
+                                        android:layout_height="16dp"
                                         android:layout_gravity="center"
-                                        android:src="@drawable/ic_location_pin"
+                                        android:src="@drawable/ic_check"
                                         app:tint="@color/white" />
                                 </FrameLayout>
 
                                 <View
+                                    android:id="@+id/lineStep2"
                                     android:layout_width="2dp"
-                                    android:layout_height="120dp"
-                                    android:layout_gravity="center_horizontal"
+                                    android:layout_height="match_parent"
+                                    android:minHeight="48dp"
+                                    android:background="@color/indicator_green" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:orientation="vertical"
+                                android:paddingBottom="16dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/tvTitleStep2"
+                                        android:layout_width="0dp"
+                                        android:layout_weight="1"
+                                        android:layout_height="wrap_content"
+                                        android:text="Menunggu Pemeriksaan"
+                                        android:textColor="@color/text_title"
+                                        android:textSize="13.5sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvTimeStep2"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="13 Okt, 10:15 WIB"
+                                        android:textColor="@color/text_muted"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tvDescStep2"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="3dp"
+                                    android:text="Komputer menunggu giliran untuk diperiksa teknisi."
+                                    android:textColor="@color/text_subtitle"
+                                    android:textSize="11.5sp"
+                                    android:lineSpacingExtra="2dp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- TAHAP 3: Sedang Diperbaiki -->
+                        <LinearLayout
+                            android:id="@+id/rowStep3"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <!-- Indicator + Vertical Line -->
+                            <LinearLayout
+                                android:layout_width="32dp"
+                                android:layout_height="match_parent"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:id="@+id/circleStep3"
+                                    android:layout_width="32dp"
+                                    android:layout_height="32dp"
+                                    android:background="@drawable/bg_circle_blue">
+
+                                    <ImageView
+                                        android:id="@+id/iconStep3"
+                                        android:layout_width="16dp"
+                                        android:layout_height="16dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_tool"
+                                        app:tint="@color/white" />
+                                </FrameLayout>
+
+                                <View
+                                    android:id="@+id/lineStep3"
+                                    android:layout_width="2dp"
+                                    android:layout_height="match_parent"
+                                    android:minHeight="48dp"
                                     android:background="@color/card_stroke" />
                             </LinearLayout>
 
@@ -522,124 +411,61 @@
                                     android:orientation="horizontal">
 
                                     <TextView
+                                        android:id="@+id/tvTitleStep3"
                                         android:layout_width="0dp"
                                         android:layout_weight="1"
                                         android:layout_height="wrap_content"
-                                        android:text="Teknisi Menuju Lokasi"
-                                        android:textColor="@color/text_title"
-                                        android:textSize="14sp"
+                                        android:text="Sedang Diperbaiki"
+                                        android:textColor="@color/primary_blue"
+                                        android:textSize="13.5sp"
                                         android:textStyle="bold" />
 
                                     <TextView
+                                        android:id="@+id/tvTimeStep3"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="11:00 WIB"
+                                        android:text="13 Okt, 11:00 WIB"
                                         android:textColor="@color/text_muted"
-                                        android:textSize="12sp" />
+                                        android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <!-- Active status badge -->
+                                <!-- Badge Sedang Berjalan -->
                                 <TextView
+                                    android:id="@+id/badgeStep3"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="6dp"
+                                    android:layout_marginTop="4dp"
                                     android:background="@drawable/bg_badge_baru"
-                                    android:backgroundTint="#FEF3C7"
-                                    android:paddingStart="10dp"
-                                    android:paddingTop="3dp"
-                                    android:paddingEnd="10dp"
-                                    android:paddingBottom="3dp"
+                                    android:backgroundTint="#EFF6FF"
+                                    android:paddingStart="8dp"
+                                    android:paddingTop="2dp"
+                                    android:paddingEnd="8dp"
+                                    android:paddingBottom="2dp"
                                     android:text="SEDANG BERJALAN"
-                                    android:textColor="#D97706"
-                                    android:textSize="10sp"
+                                    android:textColor="@color/primary_blue"
+                                    android:textSize="9.5sp"
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tvDescStep3"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="6dp"
-                                    android:text="Teknisi ditugaskan untuk menjemput dan mengambil unit laptop."
+                                    android:layout_marginTop="3dp"
+                                    android:text="Teknisi sedang melakukan perbaikan sesuai hasil pemeriksaan."
                                     android:textColor="@color/text_subtitle"
-                                    android:textSize="12sp"
+                                    android:textSize="11.5sp"
                                     android:lineSpacingExtra="2dp" />
-
-                                <!-- Teknisi Info Card -->
-                                <com.google.android.material.card.MaterialCardView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="12dp"
-                                    app:cardBackgroundColor="#F0F9FF"
-                                    app:cardCornerRadius="10dp"
-                                    app:cardElevation="0dp">
-
-                                    <LinearLayout
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:gravity="center_vertical"
-                                        android:orientation="horizontal"
-                                        android:padding="12dp">
-
-                                        <LinearLayout
-                                            android:layout_width="0dp"
-                                            android:layout_height="wrap_content"
-                                            android:layout_marginStart="12dp"
-                                            android:layout_weight="1"
-                                            android:orientation="vertical">
-
-                                            <TextView
-                                                android:layout_width="wrap_content"
-                                                android:layout_height="wrap_content"
-                                                android:text="Budi Santoso"
-                                                android:textColor="@color/text_title"
-                                                android:textSize="14sp"
-                                                android:textStyle="bold" />
-
-                                            <TextView
-                                                android:layout_width="wrap_content"
-                                                android:layout_height="wrap_content"
-                                                android:layout_marginTop="2dp"
-                                                android:text="Teknisi Penjemputan"
-                                                android:textColor="@color/text_subtitle"
-                                                android:textSize="12sp" />
-                                        </LinearLayout>
-
-                                        <!-- Call button -->
-                                        <FrameLayout
-                                            android:layout_width="40dp"
-                                            android:layout_height="40dp"
-                                            android:layout_marginEnd="8dp"
-                                            android:background="@drawable/bg_circle_green">
-                                            <ImageView
-                                                android:layout_width="20dp"
-                                                android:layout_height="20dp"
-                                                android:layout_gravity="center"
-                                                android:src="@drawable/ic_phone"
-                                                app:tint="@color/white" />
-                                        </FrameLayout>
-
-                                        <!-- WhatsApp button -->
-                                        <FrameLayout
-                                            android:layout_width="40dp"
-                                            android:layout_height="40dp"
-                                            android:background="@drawable/bg_circle_green">
-                                            <ImageView
-                                                android:layout_width="20dp"
-                                                android:layout_height="20dp"
-                                                android:layout_gravity="center"
-                                                android:src="@drawable/ic_nav_chat"
-                                                app:tint="@color/white" />
-                                        </FrameLayout>
-                                    </LinearLayout>
-                                </com.google.android.material.card.MaterialCardView>
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- Step 3: Servis Berlangsung - PENDING -->
+                        <!-- TAHAP 4: Selesai -->
                         <LinearLayout
+                            android:id="@+id/rowStep4"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal">
 
+                            <!-- Indicator without line -->
                             <LinearLayout
                                 android:layout_width="32dp"
                                 android:layout_height="wrap_content"
@@ -647,91 +473,20 @@
                                 android:orientation="vertical">
 
                                 <FrameLayout
-                                    android:layout_width="28dp"
-                                    android:layout_height="28dp"
+                                    android:id="@+id/circleStep4"
+                                    android:layout_width="32dp"
+                                    android:layout_height="32dp"
                                     android:background="@drawable/bg_step_circle">
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
+
+                                    <ImageView
+                                        android:id="@+id/iconStep4"
+                                        android:layout_width="16dp"
+                                        android:layout_height="16dp"
                                         android:layout_gravity="center"
-                                        android:text="3"
-                                        android:textColor="@color/text_muted"
-                                        android:textSize="12sp"
-                                        android:textStyle="bold" />
+                                        android:src="@drawable/ic_check"
+                                        app:tint="@color/text_muted" />
                                 </FrameLayout>
-
-                                <View
-                                    android:layout_width="2dp"
-                                    android:layout_height="60dp"
-                                    android:layout_gravity="center_horizontal"
-                                    android:background="@color/card_stroke" />
                             </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:orientation="vertical"
-                                android:paddingBottom="16dp">
-
-                                <LinearLayout
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <TextView
-                                        android:layout_width="0dp"
-                                        android:layout_weight="1"
-                                        android:layout_height="wrap_content"
-                                        android:text="Servis Berlangsung"
-                                        android:textColor="@color/text_muted"
-                                        android:textSize="14sp"
-                                        android:textStyle="bold" />
-
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="Menunggu"
-                                        android:textColor="@color/text_muted"
-                                        android:textSize="12sp" />
-                                </LinearLayout>
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:text="Pengecekan hardware, GPU, dan perbaikan komponen berlangsung."
-                                    android:textColor="@color/text_muted"
-                                    android:textSize="12sp"
-                                    android:lineSpacingExtra="2dp" />
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <!-- Step 4: Servis Selesai & Pengantaran - PENDING -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal">
-
-                            <FrameLayout
-                                android:layout_width="32dp"
-                                android:layout_height="28dp">
-
-                                <FrameLayout
-                                    android:layout_width="28dp"
-                                    android:layout_height="28dp"
-                                    android:background="@drawable/bg_step_circle">
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_gravity="center"
-                                        android:text="4"
-                                        android:textColor="@color/text_muted"
-                                        android:textSize="12sp"
-                                        android:textStyle="bold" />
-                                </FrameLayout>
-                            </FrameLayout>
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -746,29 +501,32 @@
                                     android:orientation="horizontal">
 
                                     <TextView
+                                        android:id="@+id/tvTitleStep4"
                                         android:layout_width="0dp"
                                         android:layout_weight="1"
                                         android:layout_height="wrap_content"
-                                        android:text="Servis Selesai &amp; Pengantaran"
+                                        android:text="Selesai"
                                         android:textColor="@color/text_muted"
-                                        android:textSize="14sp"
+                                        android:textSize="13.5sp"
                                         android:textStyle="bold" />
 
                                     <TextView
+                                        android:id="@+id/tvTimeStep4"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Menunggu"
                                         android:textColor="@color/text_muted"
-                                        android:textSize="12sp" />
+                                        android:textSize="11sp" />
                                 </LinearLayout>
 
                                 <TextView
+                                    android:id="@+id/tvDescStep4"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="4dp"
-                                    android:text="Perangkat sudah diperbaiki dan akan diantar kembali."
+                                    android:layout_marginTop="3dp"
+                                    android:text="Perbaikan telah selesai dan hasil servis dapat dilihat pengguna."
                                     android:textColor="@color/text_muted"
-                                    android:textSize="12sp"
+                                    android:textSize="11.5sp"
                                     android:lineSpacingExtra="2dp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -776,13 +534,76 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Garansi Layanan 30 Hari -->
+                <!-- 4. Card Hasil Servis (Hanya tampil saat status Selesai) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardHasilServis"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="#F0FDF4"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#BBF7D0"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:src="@drawable/ic_verified_badge"
+                                app:tint="#16A34A" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:text="Ringkasan Hasil Servis"
+                                android:textColor="#15803D"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvWaktuSelesai"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="28 Sep 2026, 15:40 WIB"
+                                android:textColor="#16A34A"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvHasilServisDetail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="Pergantian pasta pendingin &amp; pembersihan kipas berhasil dilakukan. Suhu stabil di 45°C dalam benchmark rendering."
+                            android:textColor="@color/text_body"
+                            android:textSize="12sp"
+                            android:lineSpacingExtra="2dp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 5. Card Ringkasan Tiket -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="24dp"
-                    app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="12dp"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/card_background"
+                    app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/card_stroke"
                     app:strokeWidth="1dp">
@@ -790,68 +611,137 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:padding="16dp">
 
-                        <FrameLayout
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_icon_container"
-                            android:backgroundTint="#EFF6FF">
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_shield"
-                                app:tint="#2563EB" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
+                        <TextView
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:text="Ringkasan Tiket"
+                            android:textColor="@color/text_title"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
-                            <LinearLayout
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="@color/card_stroke_subtle" />
+
+                        <!-- Row 1: ID Tiket -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="ID Tiket"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvRingkasanTiketId"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Garansi Servis 30 Hari"
-                                    android:textColor="@color/text_title"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="8dp"
-                                    android:background="@drawable/bg_badge_baru"
-                                    android:backgroundTint="#DBEAFE"
-                                    android:paddingStart="8dp"
-                                    android:paddingTop="2dp"
-                                    android:paddingEnd="8dp"
-                                    android:paddingBottom="2dp"
-                                    android:text="?"
-                                    android:textColor="#2563EB"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Suku cadang asli bergaransi dan riwayat pengecekan tersimpan di profil."
-                                android:textColor="@color/text_subtitle"
+                                android:text="#TC-2024-0087"
+                                android:textColor="@color/text_title"
                                 android:textSize="12sp"
-                                android:lineSpacingExtra="2dp" />
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Row 2: Nama Perangkat -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Nama Perangkat"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvRingkasanPerangkat"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Laptop Asus ROG Strix G15"
+                                android:textColor="@color/text_title"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Row 3: Kendala Dilaporkan -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="120dp"
+                                android:layout_height="wrap_content"
+                                android:text="Kendala Dilaporkan"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvRingkasanKendala"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="end"
+                                android:text="Overheat &amp; Penggantian Thermal Paste"
+                                android:textColor="@color/text_title"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Row 4: Metode Servis -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Metode Servis"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvRingkasanMetode"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Penjemputan Teknisi"
+                                android:textColor="@color/primary_blue"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Row 5: Tanggal Dibuat -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Tanggal Dibuat"
+                                android:textColor="@color/text_muted"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvRingkasanTanggal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="13 Okt 2026, 09:30 WIB"
+                                android:textColor="@color/text_title"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -860,37 +750,40 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Bottom Action Buttons -->
+    <!-- Bottom Sticky Actions: Hubungi Teknisi & Kembali -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:background="@color/white"
-        android:elevation="16dp"
+        android:elevation="12dp"
         android:orientation="vertical"
-        android:padding="16dp"
-        android:paddingTop="12dp">
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="12dp">
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnHubungiTeknisi"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:backgroundTint="#0D5CE5"
-            android:text="Hubungi Bantuan / Chat Teknisi"
+            android:layout_height="46dp"
+            android:backgroundTint="@color/primary_blue"
+            android:text="Hubungi Teknisi"
             android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textSize="13.5sp"
             android:textStyle="bold"
             app:cornerRadius="12dp" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnKembaliKeBeranda"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="8dp"
-            android:backgroundTint="@color/screen_background"
-            android:text="Kembali ke Beranda"
-            android:textColor="@color/text_subtitle"
-            android:textSize="14sp"
+            android:layout_height="42dp"
+            android:layout_marginTop="6dp"
+            android:backgroundTint="#F1F5F9"
+            android:text="Kembali"
+            android:textColor="@color/text_body"
+            android:textSize="13sp"
             app:cornerRadius="12dp" />
     </LinearLayout>
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

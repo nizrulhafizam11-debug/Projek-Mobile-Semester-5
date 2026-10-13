@@ -172,161 +172,6 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Progress -->
-                    <ProgressBar
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="6dp"
-                        android:layout_marginTop="14dp"
-                        android:max="100"
-                        android:progress="66"
-                        android:progressDrawable="@drawable/custom_progress_drawable" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Estimasi: ~15 Menit"
-                            android:textColor="@color/primary_blue"
-                            android:textSize="11.5sp"
-                            android:textStyle="bold" />
-
-                        <View
-                            android:layout_width="0dp"
-                            android:layout_height="1dp"
-                            android:layout_weight="1" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Tahap 2 dari 3"
-                            android:textColor="@color/text_subtitle"
-                            android:textSize="11.5sp" />
-                    </LinearLayout>
-
-                    <!-- Timeline Steps -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:orientation="horizontal">
-
-                        <!-- Step 1: Diterima (Done) -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <FrameLayout
-                                android:layout_width="36dp"
-                                android:layout_height="36dp"
-                                android:background="@drawable/bg_step_circle_done">
-                                <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
-                                    android:layout_gravity="center"
-                                    android:contentDescription="Selesai"
-                                    android:src="@drawable/ic_check" />
-                            </FrameLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:gravity="center"
-                                android:text="Diterima"
-                                android:textColor="@color/indicator_green"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- Connector -->
-                        <View
-                            android:layout_width="0dp"
-                            android:layout_height="1.5dp"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginBottom="16dp"
-                            android:layout_weight="0.5"
-                            android:background="@color/primary_blue" />
-
-                        <!-- Step 2: Menuju (Active) -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <FrameLayout
-                                android:layout_width="36dp"
-                                android:layout_height="36dp"
-                                android:background="@drawable/bg_step_circle">
-                                <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
-                                    android:layout_gravity="center"
-                                    android:contentDescription="Lokasi"
-                                    android:src="@drawable/ic_location_pin" />
-                            </FrameLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:gravity="center"
-                                android:text="Menuju"
-                                android:textColor="@color/primary_blue"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <!-- Connector -->
-                        <View
-                            android:layout_width="0dp"
-                            android:layout_height="1.5dp"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginBottom="16dp"
-                            android:layout_weight="0.5"
-                            android:background="@color/progress_track" />
-
-                        <!-- Step 3: Selesai (Pending) -->
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-
-                            <FrameLayout
-                                android:layout_width="36dp"
-                                android:layout_height="36dp"
-                                android:background="@drawable/bg_step_circle">
-                                <ImageView
-                                    android:layout_width="18dp"
-                                    android:layout_height="18dp"
-                                    android:layout_gravity="center"
-                                    android:contentDescription="Selesai"
-                                    android:src="@drawable/ic_check" />
-                            </FrameLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:gravity="center"
-                                android:text="Selesai"
-                                android:textColor="@color/text_muted"
-                                android:textSize="10sp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
                     <!-- Action Buttons -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -349,13 +194,14 @@
                                 android:layout_width="16dp"
                                 android:layout_height="16dp"
                                 android:contentDescription="Lokasi"
-                                android:src="@drawable/ic_location_pin" />
+                                android:src="@drawable/ic_tool"
+                                app:tint="@color/white" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
-                                android:text="Lacak Lokasi"
+                                android:text="Buka Tracker Status"
                                 android:textColor="@color/white"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
@@ -380,7 +226,6 @@
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
             <!-- Riwayat Section -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -526,9 +371,18 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Service PC Gaming"
+                            android:text="Service Komputer — #TC-2024-0062"
                             android:textColor="@color/text_title"
                             android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="PC Gaming Core i7 RTX 3070"
+                            android:textColor="@color/primary_blue"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
 
                         <LinearLayout
@@ -548,9 +402,9 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
-                                android:text="28 Sep 2026"
+                                android:text="28 Sep 2026 • Bersihkan Debu &amp; Ganti PSU"
                                 android:textColor="@color/text_subtitle"
-                                android:textSize="11.5sp" />
+                                android:textSize="11sp" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -562,6 +416,13 @@
                         android:textColor="#16A34A"
                         android:textSize="10sp"
                         android:textStyle="bold" />
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="8dp"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/text_muted" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

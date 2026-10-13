@@ -25,9 +25,6 @@ class MainActivity : BaseActivity() {
 
     private fun setupClickListeners() {
         // Notification & Profile Buttons
-        findViewById<FrameLayout>(R.id.btnTopNotification)?.setOnClickListener {
-            startActivity(Intent(this, NotifikasiActivity::class.java))
-        }
         findViewById<FrameLayout>(R.id.btnGreetingNotification)?.setOnClickListener {
             startActivity(Intent(this, NotifikasiActivity::class.java))
         }
@@ -60,13 +57,13 @@ class MainActivity : BaseActivity() {
             startActivity(Intent(this, ServiceKomputerActivity::class.java))
         }
         findViewById<MaterialCardView>(R.id.cardWifiInternet)?.setOnClickListener {
-            showToast("WiFi Internet — Paket & Instalasi")
+            startActivity(Intent(this, InternetWifiActivity::class.java))
         }
         findViewById<MaterialCardView>(R.id.cardTagihanWifi)?.setOnClickListener {
-            showToast("Tagihan WiFi — Cek & Bayar Tagihan")
+            startActivity(Intent(this, TagihanWifiActivity::class.java))
         }
         findViewById<MaterialCardView>(R.id.cardCekBantuan)?.setOnClickListener {
-            showToast("Cek & Bantuan — Diagnosis Mandiri & Solusi")
+            startActivity(Intent(this, CekBantuanActivity::class.java))
         }
 
         // Aktivitas Terbaru
