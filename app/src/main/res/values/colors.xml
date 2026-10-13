@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    
+    <!-- Primary & Brand Colors -->
+    <color name="primary_blue">#0D5CE5</color>
+    <color name="primary_blue_dark">#0A47B2</color>
+    <color name="primary_blue_light">#EBF2FE</color>
+    <color name="primary_blue_container">#EFF4FC</color>
+    <color name="banner_gradient_start">#1967D2</color>
+    <color name="banner_gradient_end">#0D48B3</color>
+    
+    <!-- Neutral / Backgrounds -->
+    <color name="screen_background">#F8FAFC</color>
+    <color name="card_background">#FFFFFFFF</color>
+    <color name="card_stroke">#E2E8F0</color>
+    <color name="card_stroke_subtle">#EDF2F7</color>
+    
+    <!-- Text Colors -->
+    <color name="text_title">#0F172A</color>
+    <color name="text_body">#334155</color>
+    <color name="text_subtitle">#64748B</color>
+    <color name="text_muted">#94A3B8</color>
+    <color name="text_white">#FFFFFFFF</color>
+    <color name="text_white_translucent">#DCE7FA</color>
+    
+    <!-- Status & Badges -->
+    <color name="indicator_green">#22C55E</color>
+    <color name="indicator_red">#EF4444</color>
+    <color name="badge_status_bg">#DBEAFE</color>
+    <color name="badge_status_text">#1D4ED8</color>
+    <color name="badge_new_bg">#EEF2FF</color>
+    <color name="badge_new_text">#4F46E5</color>
+    <color name="badge_promo_bg">#2EFFFFFF</color>
+    
+    <!-- Progress Bar -->
+    <color name="progress_track">#E2E8F0</color>
+    <color name="progress_indicator">#0D5CE5</color>
+    
+    <!-- Navigation -->
+    <color name="nav_active">#0D5CE5</color>
+    <color name="nav_inactive">#64748B</color>
+    <color name="nav_bg">#FFFFFFFF</color>
+</resources>
