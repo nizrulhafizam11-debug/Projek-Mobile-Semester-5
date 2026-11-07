@@ -6,19 +6,19 @@
       ".indexOn": ["email", "userid"]
     },
     "keluhan": {
-      ".indexOn": ["userId", "tanggalKeluhan"]
+      ".indexOn": ["userId", "tanggalKeluhan", "diagId"]
     },
     "chatRooms": {
       ".indexOn": ["lastTime"]
     },
     "servis_komputer": {
-      ".indexOn": ["userId", "tanggalMasuk"]
+      ".indexOn": ["userId", "tanggalMasuk", "idTiket", "statusServis"]
     },
     "order_wifi": {
-      ".indexOn": ["userId", "idOrder", "waktuDaftar"]
+      ".indexOn": ["userId", "idOrder", "waktuDaftar", "statusPembayaran"]
     },
     "notifikasi": {
-      ".indexOn": ["userId", "timestamp"]
+      ".indexOn": ["userId", "timestamp", "isRead"]
     },
     "transaksi": {
       ".indexOn": ["userId", "timestamp"]
@@ -30,112 +30,111 @@
 }
 
 /* ====================================================================
-   STRUKTUR DATABASE FIREBASE REALTIME DATABASE (GABUNGAN LENGKAP)
+   STRUKTUR DATABASE FIREBASE REALTIME DATABASE (SINKRONISASI VIEW)
    ====================================================================
 
 root
 │
 ├── users
-│   ├── U001
-│   │   ├── userid: "U001"
-│   │   ├── namaLengkap: "Admin Utama"
-│   │   ├── role: "Admin"
-│   │   ├── email: "admin@gmail.com"
-│   │   ├── password: "<sha256_hash>"
-│   │   ├── nomorHP: "0811000001"
-│   │   ├── jenisKelamin: "Laki-laki"
-│   │   └── alamat: "Kantor Pusat"
-│   ├── U002
-│   │   ├── userid: "U002"
-│   │   ├── namaLengkap: "Budi Santoso"
-│   │   ├── role: "User"
-│   │   └── ...
-│   └── U003
-│       ├── userid: "U003"
-│       ├── namaLengkap: "Andi Teknisi"
-│       ├── role: "Teknisi"
-│       └── ...
+│   ├── U001 (Admin)
+│   ├── U002 (Pelanggan / User: Budi Santoso)
+│   └── U003 (Teknisi: Andi Teknisi)
 │
 ├── chatRooms
 │   └── U002_U003
 │       ├── roomId: "U002_U003"
+│       ├── title: "Budi Santoso - Teknisi"
+│       ├── statusSubtitle: "Online · Menuju lokasi Anda"
 │       ├── participants: { "U002": true, "U003": true }
-│       ├── lastMessage: "Chat teknisi sudah aktif"
+│       ├── lastMessage: "Siap, perkiraan sampai dalam 10 menit."
 │       ├── lastTime: 1710000000000
 │       └── messages
-│           ├── <push_id_1>
-│           │   ├── senderId: "U002"
-│           │   ├── message: "Halo teknisi, butuh bantuan wifi"
-│           │   └── timestamp: 1710000000000
+│           ├── MSG001: { senderId: "U003", message: "Halo...", isRead: true }
+│           ├── MSG002: { senderId: "U002", message: "Baik...", isRead: true }
+│           └── MSG003: { senderId: "U003", message: "Siap...", isRead: true }
 │
 ├── keluhan
-│   ├── K001
-│   │   ├── idKeluhan: "K001"
-│   │   ├── userId: "U002"
-│   │   ├── jenisKeluhan: "WiFi Lemot / RTO"
-│   │   ├── deskripsiKeluhan: "Lampu LOS berkedip merah"
-│   │   ├── status: "Diproses"
-│   │   └── tanggalKeluhan: 1710001000000
+│   └── K001
+│       ├── idKeluhan: "K001"
+│       ├── diagId: "#TC-DIAG-9941"
+│       ├── userId: "U002"
+│       ├── namaPelanggan: "Budi Santoso"
+│       ├── kategori: "WIFI"
+│       ├── jenisKeluhan: "Internet lambat"
+│       ├── deskripsiKeluhan: "Speed drop / Buffering di malam hari"
+│       ├── ringkasanJawaban: "• P1: Semua Perangkat Lemot..."
+│       ├── tipeBantuan: "Remote Assistance"
+│       ├── status: "Sedang Dikerjakan"
+│       └── tanggalKeluhan: 1710001000000
 │
 ├── notifikasi
 │   ├── N001
 │   │   ├── idNotif: "N001"
 │   │   ├── userId: "U002"
 │   │   ├── judul: "Teknisi Menuju Lokasi"
-│   │   ├── isi: "Andi Teknisi sedang menuju lokasi Anda."
+│   │   ├── isi: "Andi Teknisi sedang menuju ke lokasi Anda..."
+│   │   ├── isRead: false
+│   │   ├── kategori: "Servis"
+│   │   ├── waktuFormat: "10:30 WIB"
 │   │   └── timestamp: 1710001200000
+│   └── N002
+│       ├── idNotif: "N002"
+│       ├── userId: "U002"
+│       ├── judul: "Tagihan Servis Selesai"
+│       ├── isRead: true
+│       └── ...
 │
 ├── servis_komputer
-│   ├── SV001
-│   │   ├── idServis: "SV001"
+│   ├── TC-2024-0087 (Tiket Aktif)
+│   │   ├── idServis: "TC-2024-0087"
+│   │   ├── idTiket: "#TC-2024-0087"
 │   │   ├── userId: "U002"
-│   │   ├── jenisPerangkat: "Laptop"
-│   │   ├── merekModel: "Asus ROG"
-│   │   ├── keluhanKerusakan: "Mati total setelah kena air"
-│   │   ├── jenisLayanan: "Antar Jemput"
-│   │   ├── lokasiPenjemputan: "Jl. Merdeka No. 12"
-│   │   ├── statusServis: "Menunggu Antrean"
+│   │   ├── namaPelanggan: "Budi Santoso"
+│   │   ├── perangkat: "Laptop Asus ROG Strix G15"
+│   │   ├── kendala: "Overheat & Penggantian Thermal Paste"
+│   │   ├── metode: "Penjemputan Teknisi"
+│   │   ├── statusServis: "Sedang Diperbaiki"
+│   │   ├── tanggalDibuat: "13 Okt 2026, 09:30 WIB"
 │   │   └── tanggalMasuk: 1710000000000
+│   └── TC-2024-0062 (Tiket Riwayat Selesai)
+│       ├── idServis: "TC-2024-0062"
+│       ├── idTiket: "#TC-2024-0062"
+│       ├── userId: "U002"
+│       ├── namaPelanggan: "Budi Santoso"
+│       ├── perangkat: "PC Gaming Core i7 RTX 3070"
+│       ├── kendala: "Bersihkan Debu & Ganti PSU 650W"
+│       ├── statusServis: "Selesai"
+│       ├── tanggalDibuat: "28 Sep 2026, 10:00 WIB"
+│       └── hasilServis: "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil..."
 │
 ├── order_wifi
-│   ├── OW001
+│   ├── OW001 (Tagihan Aktif & Jadwal Kunjungan)
 │   │   ├── idOrder: "OW001"
+│   │   ├── idTagihan: "#WF-99214"
 │   │   ├── userId: "U002"
-│   │   ├── paketWifi: "Paket 20 Mbps"
-│   │   ├── totalTagihan: 252500
-│   │   ├── statusPembayaran: "Belum Lunas"
-│   │   ├── statusPemasangan: "Menunggu Instalasi"
-│   │   ├── metodeBayar: "Transfer"
-│   │   ├── kodeVa: "8806OW001..."
-│   │   ├── waktuDaftar: 1710000000000
-│   │   ├── waktuBayar: 0
-│   │   └── waktuTempo: 1712592000000
+│   │   ├── namaPelanggan: "Budi Santoso"
+│   │   ├── jenisLayanan: "Upgrade Router & Jalur Fiber"
+│   │   ├── paketWifi: "Paket Fast (50 Mbps)"
+│   │   ├── totalTagihan: 325000
+│   │   ├── statusPembayaran: "Menunggu Pembayaran"
+│   │   ├── statusPemasangan: "Menunggu Konfirmasi Jadwal"
+│   │   ├── periode: "Juni 2026"
+│   │   ├── tanggalPemasangan: "Rabu, 15 Oktober 2026"
+│   │   ├── waktuPemasangan: "13:00 - 15:00 WIB"
+│   │   └── alamat: "Jl. Merdeka No. 45, Blok B, Jakarta"
+│   ├── OW002 (Riwayat Mei 2026 - Lunas)
+│   └── OW003 (Riwayat April 2026 - Lunas)
 │
 ├── produk
-│   ├── PR001
-│   │   ├── idProduk: "PR001"
-│   │   ├── jenisProduk: "RAM"
-│   │   ├── namaProduk: "RAM Kingston 8GB"
-│   │   ├── stock: 10
-│   │   └── harga: 350000
-│
-├── transaksi
-│   ├── TR001
-│   │   ├── idTransaksi: "TR001"
-│   │   ├── userId: "U002"
-│   │   ├── metodeBayar: "Transfer"
-│   │   ├── totalBayar: 350000
-│   │   ├── alamat: "Jl. Merdeka No. 12"
-│   │   ├── status: "Diproses"
-│   │   ├── timestamp: 1710000000000
-│   │   └── produk: [ { idProduk: "PR001", ... } ]
+│   ├── PR001: RAM Kingston 8GB
+│   └── ...
 │
 └── counters
     ├── users: 3
     ├── keluhan: 1
-    ├── notifikasi: 8
-    ├── servis_komputer: 1
-    ├── order_wifi: 1
+    ├── notifikasi: 6
+    ├── servis_komputer: 87
+    ├── order_wifi: 3
     ├── produk: 16
     └── transaksi: 1
 ==================================================================== */

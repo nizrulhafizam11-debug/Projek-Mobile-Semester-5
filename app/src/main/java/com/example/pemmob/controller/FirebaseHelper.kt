@@ -23,7 +23,7 @@ object FirebaseHelper {
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
-    // NOTE: Menghasilkan ID unik berurutan secara atomik menggunakan Firebase Transaction (contoh: K001, SV005, dll)
+    // NOTE: Menghasilkan ID unik berurutan secara atomik menggunakan Firebase Transaction (contoh: K001, TC-2024-0001, OW001)
     fun generateIncrementalId(
         database: FirebaseDatabase,
         counterKey: String,
@@ -106,4 +106,6 @@ object FirebaseHelper {
             listeners.clear()
         }
     }
+
+    // TODO: Tambahkan mekanisme retry otomatis dengan exponential backoff untuk koneksi transaksi yang terputus
 }

@@ -7,11 +7,7 @@ import com.google.firebase.database.FirebaseDatabase
 
 /**
  * Kelas Application utama untuk inisialisasi Firebase, SessionManager,
- * disk persistence, dan seeder data awal (testing).
- *
- * NOTE: Daftarkan kelas ini pada AndroidManifest.xml:
- * <application
- *     android:name=".controller.MyApp" ...>
+ * disk persistence, dan seeder data awal yang sinkron dengan seluruh file View.
  */
 class MyApp : Application() {
 
@@ -23,11 +19,14 @@ class MyApp : Application() {
     private val chatController by lazy { ChatController() }
     private val notifikasiController by lazy { NotifikasiController() }
     private val perlengkapanController by lazy { PerlengkapanController() }
+    private val servisController by lazy { ServisController() }
+    private val wifiController by lazy { WifiController() }
+    private val keluhanController by lazy { KeluhanController() }
 
     override fun onCreate() {
         super.onCreate()
 
-        // NOTE: Inisialisasi Firebase Core
+        // NOTE: Inisialisasi Firebase Core saat aplikasi pertama kali berjalan
         FirebaseApp.initializeApp(this)
 
         // NOTE: Inisialisasi SessionManager lokal SharedPreferences
@@ -41,12 +40,11 @@ class MyApp : Application() {
             Log.w(TAG, "Persistence sudah aktif atau gagal diaktifkan: ${e.message}")
         }
 
-        // NOTE: Jika ingin menjalankan seeder secara otomatis saat pertama kali pasang di tahap debug,
-        // aktifkan pemanggilan berikut ini:
+        // NOTE: Eksekusi seeder lengkap untuk mempersiapkan mockup data di seluruh halaman View
         // runAllSeeders()
     }
 
-    // NOTE: Menjalankan seluruh seeder (Users -> ChatRooms -> Notifikasi -> Produk) secara berurutan
+    // NOTE: Menjalankan seluruh seeder (Users -> Chat -> Notif -> Produk -> Servis -> WiFi -> Keluhan) secara berurutan
     fun runAllSeeders(
         onFinished: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null
@@ -65,8 +63,38 @@ class MyApp : Application() {
 
                                 perlengkapanController.seedProduk(
                                     onSuccess = {
-                                        Log.d(TAG, "Seeder Produk berhasil. Semua data awal siap!")
-                                        onFinished?.invoke()
+                                        Log.d(TAG, "Seeder Produk berhasil")
+
+                                        servisController.seedServis(
+                                            onSuccess = {
+                                                Log.d(TAG, "Seeder Servis Komputer berhasil")
+
+                                                wifiController.seedWifiOrders(
+                                                    onSuccess = {
+                                                        Log.d(TAG, "Seeder Order WiFi & Tagihan berhasil")
+
+                                                        keluhanController.seedKeluhan(
+                                                            onSuccess = {
+                                                                Log.d(TAG, "Semua seeder database berhasil dijalankan!")
+                                                                onFinished?.invoke()
+                                                            },
+                                                            onFailure = { err ->
+                                                                Log.w(TAG, "Seeder Keluhan: $err")
+                                                                onFinished?.invoke()
+                                                            }
+                                                        )
+                                                    },
+                                                    onFailure = { err ->
+                                                        Log.w(TAG, "Seeder WiFi: $err")
+                                                        onFinished?.invoke()
+                                                    }
+                                                )
+                                            },
+                                            onFailure = { err ->
+                                                Log.w(TAG, "Seeder Servis: $err")
+                                                onFinished?.invoke()
+                                            }
+                                        )
                                     },
                                     onFailure = { err ->
                                         Log.w(TAG, "Seeder Produk: $err")
@@ -92,4 +120,6 @@ class MyApp : Application() {
             }
         )
     }
+
+    // TODO: Tambahkan konfigurasi Crashlytics atau Remote Config jika monitoring analitik diaktifkan
 }

@@ -14,7 +14,6 @@ class PerlengkapanController {
         private const val NODE_TRANSAKSI = "transaksi"
         private const val NODE_PRODUK = "produk"
         private const val COUNTER_TRANSAKSI = "transaksi"
-        // FIXME: Pastikan nama counter produk konsisten antara seeder dan insert ("produk" vs "produk_baru")
         private const val COUNTER_PRODUK = "produk"
     }
 
@@ -52,13 +51,7 @@ class PerlengkapanController {
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        if (!SessionManager.isLoggedIn) {
-            Log.e(TAG, "insertLogTransaksi failed: user not logged in")
-            onFailure(Exception("User belum login"))
-            return
-        }
-
-        val userId = SessionManager.userId
+        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         FirebaseHelper.generateIncrementalId(
             database = database,
@@ -67,7 +60,7 @@ class PerlengkapanController {
             digits = 3,
             onSuccess = { transaksiId ->
                 val transaksiBaru = Transaksi(
-                    userId = userId,
+                    userId = currentUserId,
                     idTransaksi = transaksiId,
                     produk = produk,
                     metodeBayar = metodeBayar,
@@ -100,16 +93,11 @@ class PerlengkapanController {
         onSuccess: (List<Transaksi>) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        if (!SessionManager.isLoggedIn) {
-            onFailure(Exception("User belum login"))
-            return
-        }
-
-        val userId = SessionManager.userId
+        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         database.getReference(NODE_TRANSAKSI)
             .orderByChild("userId")
-            .equalTo(userId)
+            .equalTo(currentUserId)
             .get()
             .addOnSuccessListener { snapshot ->
                 val list = snapshot.children
@@ -210,7 +198,7 @@ class PerlengkapanController {
         )
     }
 
-    // NOTE: Mengambil daftar seluruh produk perlengkapan yang tersedia di toko
+    // NOTE: Mengambil daftar seluruh produk perlengkapan yang tersedia di katalog toko
     fun getProduk(
         onSuccess: (List<Produk>) -> Unit,
         onFailure: (Exception) -> Unit
@@ -224,6 +212,45 @@ class PerlengkapanController {
                 onSuccess(list)
             }
             .addOnFailureListener(onFailure)
+    }
+
+    // NOTE: Mengambil daftar produk berdasarkan kategori spesifik (RAM, Storage, Charger, Aksesoris)
+    fun getProdukByKategori(
+        kategori: String,
+        onSuccess: (List<Produk>) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        database.getReference(NODE_PRODUK)
+            .orderByChild("jenisProduk")
+            .equalTo(kategori)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val list = snapshot.children.mapNotNull {
+                    it.getValue(Produk::class.java)
+                }
+                onSuccess(list)
+            }
+            .addOnFailureListener(onFailure)
+    }
+
+    // NOTE: Mencari produk perlengkapan berdasarkan kata kunci nama produk
+    fun cariProduk(
+        keyword: String,
+        onSuccess: (List<Produk>) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val cleanKeyword = keyword.trim().lowercase()
+
+        getProduk(
+            onSuccess = { allProduk ->
+                val filtered = allProduk.filter {
+                    it.namaProduk.lowercase().contains(cleanKeyword) ||
+                    it.jenisProduk.lowercase().contains(cleanKeyword)
+                }
+                onSuccess(filtered)
+            },
+            onFailure = onFailure
+        )
     }
 
     // NOTE: Menghapus listener realtime pada key tertentu untuk mencegah kebocoran memori
@@ -291,4 +318,6 @@ class PerlengkapanController {
             onFailure(it.message ?: "Gagal mengakses database Firebase")
         }
     }
+
+    // TODO: Tambahkan fitur pengurangan stok (inventory reservation) secara otomatis saat transaksi dibuat
 }

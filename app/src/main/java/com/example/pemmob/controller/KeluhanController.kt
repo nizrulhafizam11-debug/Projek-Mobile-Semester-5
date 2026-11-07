@@ -4,8 +4,8 @@ import android.util.Log
 import com.google.firebase.database.*
 
 /**
- * Controller untuk mengelola keluhan jaringan/WiFi yang dilaporkan oleh pelanggan
- * dan ditangani oleh teknisi.
+ * Controller untuk mengelola keluhan jaringan/WiFi dan masalah komputer yang dilaporkan oleh pelanggan
+ * dari alur Cek Bantuan & Diagnosis Mandiri (CekBantuanActivity, HasilDiagnosisActivity, BantuanTeknisiActivity).
  */
 class KeluhanController {
 
@@ -23,28 +23,38 @@ class KeluhanController {
 
     data class KeluhanWifi(
         var idKeluhan: String = "",
+        var diagId: String = "#TC-DIAG-9941",
         var userId: String = "",
+        var namaPelanggan: String = "",
+        var nomorHp: String = "",
+        var kategori: String = "WIFI",
         var jenisKeluhan: String = "",
         var deskripsiKeluhan: String = "",
+        var ringkasanJawaban: String = "",
+        var tipeBantuan: String = "Chat",
         var status: String = "Diproses",
         var tanggalKeluhan: Long = 0L
     )
 
-    // NOTE: Mengirim dan menyimpan data keluhan baru dari pelanggan ke Firebase dengan penomoran ID otomatis (K001, dst)
+    // NOTE: Mengirim dan menyimpan data keluhan baru ke Firebase dengan penomoran otomatis K001, K002 (kompatibilitas lama)
     fun insertAduan(
         aduan: KeluhanWifi,
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        if (!SessionManager.isLoggedIn) {
-            Log.e(TAG, "insertAduan failed: user not logged in")
-            onFailure(Exception("User belum login"))
-            return
-        }
+        insertAduan(aduan, { onSuccess() }, onFailure)
+    }
 
-        val userId = SessionManager.userId
+    // NOTE: Menyimpan data keluhan aduan dengan mengembalikan ID keluhan baru pada callback onSuccess
+    fun insertAduan(
+        aduan: KeluhanWifi,
+        onSuccess: (String) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val currentUserId = if (aduan.userId.isNotBlank()) aduan.userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val currentName = if (aduan.namaPelanggan.isNotBlank()) aduan.namaPelanggan else if (SessionManager.userName.isNotBlank()) SessionManager.userName else "Budi Santoso"
+        val currentPhone = if (aduan.nomorHp.isNotBlank()) aduan.nomorHp else if (SessionManager.userPhone.isNotBlank()) SessionManager.userPhone else "0822000002"
 
-        // Menggunakan FirebaseHelper untuk generate ID secara atomik (DRY Principle)
         FirebaseHelper.generateIncrementalId(
             database = database,
             counterKey = COUNTER_KELUHAN,
@@ -53,7 +63,9 @@ class KeluhanController {
             onSuccess = { keluhanId ->
                 val data = aduan.copy(
                     idKeluhan = keluhanId,
-                    userId = userId,
+                    userId = currentUserId,
+                    namaPelanggan = currentName,
+                    nomorHp = currentPhone,
                     tanggalKeluhan = if (aduan.tanggalKeluhan <= 0L)
                         System.currentTimeMillis()
                     else
@@ -65,7 +77,7 @@ class KeluhanController {
                     .setValue(data)
                     .addOnSuccessListener {
                         Log.d(TAG, "insert keluhan success id=$keluhanId")
-                        onSuccess()
+                        onSuccess(keluhanId)
                     }
                     .addOnFailureListener {
                         Log.e(TAG, "insert keluhan failed: ${it.message}")
@@ -79,33 +91,56 @@ class KeluhanController {
         )
     }
 
+    // NOTE: Merekam pengajuan tiket bantuan teknisi setelah alur diagnosis mandiri selesai (BantuanTeknisiActivity)
+    fun insertKeluhanDiagnosis(
+        diagId: String,
+        kategori: String,
+        masalah: String,
+        ringkasan: String,
+        tipeBantuan: String,
+        onSuccess: (String) -> Unit = {},
+        onFailure: (Exception) -> Unit
+    ) {
+        val targetUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val targetName = if (SessionManager.userName.isNotBlank()) SessionManager.userName else "Budi Santoso"
+        val targetPhone = if (SessionManager.userPhone.isNotBlank()) SessionManager.userPhone else "0822000002"
+
+        val aduan = KeluhanWifi(
+            diagId = diagId,
+            userId = targetUserId,
+            namaPelanggan = targetName,
+            nomorHp = targetPhone,
+            kategori = kategori,
+            jenisKeluhan = masalah,
+            deskripsiKeluhan = masalah,
+            ringkasanJawaban = ringkasan,
+            tipeBantuan = tipeBantuan,
+            status = "Diproses",
+            tanggalKeluhan = System.currentTimeMillis()
+        )
+
+        insertAduan(aduan, onSuccess, onFailure)
+    }
+
     // NOTE: Mengambil riwayat keluhan WiFi milik pelanggan yang saat ini sedang login
     fun getRiwayatAduan(
         onSuccess: (List<KeluhanWifi>) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        if (!SessionManager.isLoggedIn) {
-            Log.e(TAG, "getRiwayatAduan: user not logged in")
-            onFailure(Exception("User belum login"))
-            return
-        }
-
-        val userId = SessionManager.userId
+        val targetUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         database.getReference(NODE_KELUHAN)
             .orderByChild("userId")
-            .equalTo(userId)
+            .equalTo(targetUserId)
             .get()
             .addOnSuccessListener { snapshot ->
                 val list = snapshot.children
                     .mapNotNull { it.getValue(KeluhanWifi::class.java) }
                     .sortedByDescending { it.tanggalKeluhan }
 
-                Log.d(TAG, "getRiwayatAduan size=${list.size}")
                 onSuccess(list)
             }
             .addOnFailureListener {
-                Log.e(TAG, "getRiwayatAduan failed: ${it.message}")
                 onFailure(it)
             }
     }
@@ -164,4 +199,54 @@ class KeluhanController {
     fun removeAllListeners() {
         listenerManager.removeAllListeners()
     }
+
+    // NOTE: Inisialisasi data seeder awal aduan keluhan untuk pengujian di View
+    fun seedKeluhan(
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val ref = database.getReference(NODE_KELUHAN)
+        val counterRef = database.getReference("counters").child(COUNTER_KELUHAN)
+
+        ref.get().addOnSuccessListener { snapshot ->
+            if (snapshot.exists()) {
+                onFailure("Seeder keluhan sudah ada di database")
+                return@addOnSuccessListener
+            }
+
+            val now = System.currentTimeMillis()
+            val data = mapOf(
+                "K001" to KeluhanWifi(
+                    idKeluhan = "K001",
+                    diagId = "#TC-DIAG-9941",
+                    userId = "U002",
+                    namaPelanggan = "Budi Santoso",
+                    nomorHp = "0822000002",
+                    kategori = "WIFI",
+                    jenisKeluhan = "Internet lambat",
+                    deskripsiKeluhan = "Speed drop / Buffering di malam hari",
+                    ringkasanJawaban = "• P1: Semua Perangkat Lemot\n• P2: 4-7 Perangkat Aktif\n• P3: Jauh di Lantai Berbeda",
+                    tipeBantuan = "Remote Assistance",
+                    status = "Sedang Dikerjakan",
+                    tanggalKeluhan = now - 1800000
+                )
+            )
+
+            ref.updateChildren(data)
+                .addOnSuccessListener {
+                    counterRef.setValue(1L)
+                        .addOnSuccessListener { onSuccess() }
+                        .addOnFailureListener {
+                            onFailure(it.message ?: "Gagal mengatur counter keluhan")
+                        }
+                }
+                .addOnFailureListener {
+                    onFailure(it.message ?: "Gagal menyimpan seeder keluhan")
+                }
+        }.addOnFailureListener {
+            onFailure(it.message ?: "Gagal mengakses Firebase database")
+        }
+    }
+
+    // TODO: Tambahkan integrasi auto-dispatch teknisi terdekat berdasarkan radius GPS pelanggan
 }

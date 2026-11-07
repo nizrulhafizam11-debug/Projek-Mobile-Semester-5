@@ -3,7 +3,8 @@ package com.example.pemmob.controller
 import com.google.firebase.database.*
 
 /**
- * Controller untuk mengelola fitur perpesanan/chatting antara pelanggan dan teknisi.
+ * Controller untuk mengelola fitur perpesanan/chatting antara pelanggan dan teknisi
+ * agar sinkron dengan file View ChatActivity (pengiriman pesan realtime, pemantauan status teknisi online).
  */
 class ChatController {
 
@@ -14,37 +15,51 @@ class ChatController {
     private val listenerManager = FirebaseHelper.ListenerManager()
 
     data class ChatMessage(
+        var messageId: String = "",
         var senderId: String = "",
+        var senderName: String = "",
         var message: String = "",
-        var timestamp: Long = 0L
+        var timestamp: Long = 0L,
+        var isRead: Boolean = false
     )
 
     data class ChatRoom(
         var roomId: String = "",
+        var title: String = "Budi Santoso - Teknisi",
+        var statusSubtitle: String = "Online · Menuju lokasi Anda",
         var participants: Map<String, Boolean> = emptyMap(),
         var lastMessage: String = "",
         var lastTime: Long = 0L
     )
 
-    // NOTE: Menghasilkan format ID room konsisten dari perbandingan dua ID pengguna (misal: "U002_U003")
+    // NOTE: Menghasilkan format ID room konsisten dari perbandingan dua ID pengguna (misal: 'U002_U003')
     fun generateRoomId(user1: String, user2: String): String {
         return if (user1 < user2) "${user1}_${user2}" else "${user2}_${user1}"
     }
 
-    // NOTE: Memeriksa dan membuat room chat baru di Firebase jika belum ada
-    fun createRoomIfNotExists(roomId: String, user1: String, user2: String, onComplete: (() -> Unit)? = null) {
+    // NOTE: Memeriksa dan membuat room chat baru di Firebase jika belum tersedia
+    fun createRoomIfNotExists(
+        roomId: String,
+        user1: String,
+        user2: String,
+        title: String = "Budi Santoso - Teknisi",
+        subtitle: String = "Online · Menuju lokasi Anda",
+        onComplete: (() -> Unit)? = null
+    ) {
         val roomRef = database.getReference("chatRooms").child(roomId)
 
         roomRef.get().addOnSuccessListener { snap ->
             if (!snap.exists()) {
                 val room = ChatRoom(
                     roomId = roomId,
+                    title = title,
+                    statusSubtitle = subtitle,
                     participants = mapOf(
                         user1 to true,
                         user2 to true
                     ),
-                    lastMessage = "",
-                    lastTime = 0L
+                    lastMessage = "Mulai percakapan dengan teknisi",
+                    lastTime = System.currentTimeMillis()
                 )
                 roomRef.setValue(room).addOnCompleteListener {
                     onComplete?.invoke()
@@ -112,7 +127,7 @@ class ChatController {
         listenerManager.registerListener(key, ref, listener)
     }
 
-    // NOTE: Mendengarkan riwayat pesan secara realtime pada room chat tertentu yang sedang dibuka
+    // NOTE: Mendengarkan riwayat pesan secara realtime pada room chat tertentu yang sedang dibuka di ChatActivity
     fun getMessages(
         roomId: String,
         onUpdate: (List<ChatMessage>) -> Unit,
@@ -149,6 +164,19 @@ class ChatController {
         onSuccess: () -> Unit,
         onFailure: (Exception) -> Unit
     ) {
+        val senderName = if (senderId == "U003") "Andi Teknisi" else SessionManager.userName.ifBlank { "Pelanggan" }
+        sendMessage(roomId, senderId, senderName, message, onSuccess, onFailure)
+    }
+
+    // NOTE: Mengirim pesan baru lengkap dengan identitas nama pengirim
+    fun sendMessage(
+        roomId: String,
+        senderId: String,
+        senderName: String,
+        message: String,
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
         val cleanMessage = message.trim()
 
         if (cleanMessage.isEmpty()) {
@@ -158,14 +186,17 @@ class ChatController {
 
         val roomRef = database.getReference("chatRooms").child(roomId)
         val now = System.currentTimeMillis()
+        val msgRef = roomRef.child("messages").push()
+        val msgId = msgRef.key ?: "MSG_${now}"
 
         val msg = ChatMessage(
+            messageId = msgId,
             senderId = senderId,
+            senderName = senderName,
             message = cleanMessage,
-            timestamp = now
+            timestamp = now,
+            isRead = false
         )
-
-        val msgRef = roomRef.child("messages").push()
 
         msgRef.setValue(msg)
             .addOnSuccessListener {
@@ -178,17 +209,34 @@ class ChatController {
             }
     }
 
+    // NOTE: Helper untuk mengirim pesan langsung ke Teknisi default (U003) dengan pembuatan room otomatis bila belum ada
+    fun sendMessageToTeknisi(
+        senderId: String,
+        message: String,
+        senderName: String = "",
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val teknisiId = UserController.DEFAULT_TEKNISI_ID
+        val roomId = generateRoomId(senderId, teknisiId)
+
+        createRoomIfNotExists(roomId, senderId, teknisiId) {
+            val name = if (senderName.isNotBlank()) senderName else SessionManager.userName.ifBlank { "Pelanggan" }
+            sendMessage(roomId, senderId, name, message, onSuccess, onFailure)
+        }
+    }
+
     // NOTE: Menghapus listener realtime pada key tertentu untuk mencegah kebocoran memori
     fun removeListener(key: String) {
         listenerManager.removeListener(key)
     }
 
-    // NOTE: Membersihkan seluruh listener chat realtime yang aktif saat activity/fragment di-destroy
+    // NOTE: Membersihkan seluruh listener chat realtime yang aktif saat activity di-destroy
     fun removeAllListeners() {
         listenerManager.removeAllListeners()
     }
 
-    // NOTE: Inisialisasi data seeder awal room chat untuk pengujian sistem
+    // NOTE: Inisialisasi data seeder room chat dan riwayat percakapan antara pelanggan (U002) dan teknisi (U003)
     fun seedChatRooms(
         onSuccess: () -> Unit,
         onFailure: (String) -> Unit
@@ -204,25 +252,59 @@ class ChatController {
             }
 
             val currentTime = System.currentTimeMillis()
-            val rooms = mutableMapOf<String, Any>()
+            val roomRef = ref.child(room2Id)
 
-            rooms[room2Id] = ChatRoom(
+            val roomData = ChatRoom(
                 roomId = room2Id,
+                title = "Budi Santoso - Teknisi",
+                statusSubtitle = "Online · Menuju lokasi Anda",
                 participants = mapOf(
                     "U002" to true,
                     "U003" to true
                 ),
-                lastMessage = "Chat teknisi sudah aktif",
+                lastMessage = "Siap, perkiraan sampai dalam 10 menit.",
                 lastTime = currentTime
             )
 
-            ref.updateChildren(rooms)
-                .addOnSuccessListener { onSuccess() }
-                .addOnFailureListener {
-                    onFailure(it.message ?: "Gagal menjalankan seeder chat")
-                }
+            roomRef.setValue(roomData).addOnSuccessListener {
+                val messagesRef = roomRef.child("messages")
+                val msg1 = ChatMessage(
+                    messageId = "MSG001",
+                    senderId = "U003",
+                    senderName = "Budi Santoso - Teknisi",
+                    message = "Halo! Saya sedang menuju ke lokasi Anda untuk perbaikan laptop.",
+                    timestamp = currentTime - 300000,
+                    isRead = true
+                )
+                val msg2 = ChatMessage(
+                    messageId = "MSG002",
+                    senderId = "U002",
+                    senderName = "Budi Santoso",
+                    message = "Baik pak teknisi, saya tunggu di lobi apartemen ya.",
+                    timestamp = currentTime - 180000,
+                    isRead = true
+                )
+                val msg3 = ChatMessage(
+                    messageId = "MSG003",
+                    senderId = "U003",
+                    senderName = "Budi Santoso - Teknisi",
+                    message = "Siap, perkiraan sampai dalam 10 menit.",
+                    timestamp = currentTime - 60000,
+                    isRead = true
+                )
+
+                messagesRef.child("MSG001").setValue(msg1)
+                messagesRef.child("MSG002").setValue(msg2)
+                messagesRef.child("MSG003").setValue(msg3)
+
+                onSuccess()
+            }.addOnFailureListener {
+                onFailure(it.message ?: "Gagal membuat data awal room chat")
+            }
         }.addOnFailureListener {
-            onFailure(it.message ?: "Gagal mengambil data dari Firebase")
+            onFailure(it.message ?: "Gagal mengakses Firebase database")
         }
     }
+
+    // TODO: Tambahkan dukungan kirim attachment gambar screenshot kendala perangkat pada ChatActivity
 }
