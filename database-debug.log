@@ -1,0 +1,9 @@
+20:26:47.609 [NamespaceSystem-akka.actor.default-dispatcher-4] INFO akka.event.slf4j.Slf4jLogger - Slf4jLogger started
+20:26:47.919 [main] INFO com.firebase.server.forge.App$ - Listening at 127.0.0.1:9000
+20:26:48.795 [NamespaceSystem-akka.actor.default-dispatcher-4] INFO com.firebase.core.namespace.NamespaceActor - sahabat-teknisi-e938c-default-rtdb successfully activated FBKV (SurveyIdle(0)) wait: 244ms, init: 0ms
+20:26:48.955 [NamespaceSystem-blocking-namespace-operation-dispatcher-6] INFO com.firebase.core.namespace.StateManager - Namespace sahabat-teknisi-e938c-default-rtdb status Active to Active
+20:27:12.481 [FirebaseWorkerPool-1-3] WARN com.firebase.core.persistence.backend.dummy.EmulatorMetadataPersistence - Multiple projectIds are not recommended in single project mode. Requested 
+namespace sahabat-teknisi-e938c, but the emulator is configured for sahabat-teknisi-e938c-default-rtdb. To 
+opt-out of single project mode add/set the singleProjectMode: false property in 
+the firebase.json emulators config. 
+20:27:12.494 [NamespaceSystem-akka.actor.default-dispatcher-4] INFO com.firebase.core.namespace.NamespaceActor - sahabat-teknisi-e938c successfully activated FBKV (SurveyIdle(0)) wait: 4ms, init: 0ms

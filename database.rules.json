@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read": true,  // 2026-7-26
+    ".write": true,  // 2026-7-26
+    
+    "users": {
+      ".indexOn": ["email"]
+    },
+    "order_wifi": {
+      ".indexOn": ["userId"]
+    },
+    "servis_komputer": {
+      ".indexOn": ["userId"]
+    },
+    "keluhan": {
+      ".indexOn": ["userId"]
+    },
+    "notifikasi": {
+      ".indexOn": ["userId"]
+    },
+    "transaksi": {
+      ".indexOn": ["userId"]
+    },
+      
+  }
+}
