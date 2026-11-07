@@ -1,0 +1,141 @@
+{
+  "rules": {
+    ".read": true,
+    ".write": true,
+    "users": {
+      ".indexOn": ["email", "userid"]
+    },
+    "keluhan": {
+      ".indexOn": ["userId", "tanggalKeluhan"]
+    },
+    "chatRooms": {
+      ".indexOn": ["lastTime"]
+    },
+    "servis_komputer": {
+      ".indexOn": ["userId", "tanggalMasuk"]
+    },
+    "order_wifi": {
+      ".indexOn": ["userId", "idOrder", "waktuDaftar"]
+    },
+    "notifikasi": {
+      ".indexOn": ["userId", "timestamp"]
+    },
+    "transaksi": {
+      ".indexOn": ["userId", "timestamp"]
+    },
+    "produk": {
+      ".indexOn": ["jenisProduk"]
+    }
+  }
+}
+
+/* ====================================================================
+   STRUKTUR DATABASE FIREBASE REALTIME DATABASE (GABUNGAN LENGKAP)
+   ====================================================================
+
+root
+│
+├── users
+│   ├── U001
+│   │   ├── userid: "U001"
+│   │   ├── namaLengkap: "Admin Utama"
+│   │   ├── role: "Admin"
+│   │   ├── email: "admin@gmail.com"
+│   │   ├── password: "<sha256_hash>"
+│   │   ├── nomorHP: "0811000001"
+│   │   ├── jenisKelamin: "Laki-laki"
+│   │   └── alamat: "Kantor Pusat"
+│   ├── U002
+│   │   ├── userid: "U002"
+│   │   ├── namaLengkap: "Budi Santoso"
+│   │   ├── role: "User"
+│   │   └── ...
+│   └── U003
+│       ├── userid: "U003"
+│       ├── namaLengkap: "Andi Teknisi"
+│       ├── role: "Teknisi"
+│       └── ...
+│
+├── chatRooms
+│   └── U002_U003
+│       ├── roomId: "U002_U003"
+│       ├── participants: { "U002": true, "U003": true }
+│       ├── lastMessage: "Chat teknisi sudah aktif"
+│       ├── lastTime: 1710000000000
+│       └── messages
+│           ├── <push_id_1>
+│           │   ├── senderId: "U002"
+│           │   ├── message: "Halo teknisi, butuh bantuan wifi"
+│           │   └── timestamp: 1710000000000
+│
+├── keluhan
+│   ├── K001
+│   │   ├── idKeluhan: "K001"
+│   │   ├── userId: "U002"
+│   │   ├── jenisKeluhan: "WiFi Lemot / RTO"
+│   │   ├── deskripsiKeluhan: "Lampu LOS berkedip merah"
+│   │   ├── status: "Diproses"
+│   │   └── tanggalKeluhan: 1710001000000
+│
+├── notifikasi
+│   ├── N001
+│   │   ├── idNotif: "N001"
+│   │   ├── userId: "U002"
+│   │   ├── judul: "Teknisi Menuju Lokasi"
+│   │   ├── isi: "Andi Teknisi sedang menuju lokasi Anda."
+│   │   └── timestamp: 1710001200000
+│
+├── servis_komputer
+│   ├── SV001
+│   │   ├── idServis: "SV001"
+│   │   ├── userId: "U002"
+│   │   ├── jenisPerangkat: "Laptop"
+│   │   ├── merekModel: "Asus ROG"
+│   │   ├── keluhanKerusakan: "Mati total setelah kena air"
+│   │   ├── jenisLayanan: "Antar Jemput"
+│   │   ├── lokasiPenjemputan: "Jl. Merdeka No. 12"
+│   │   ├── statusServis: "Menunggu Antrean"
+│   │   └── tanggalMasuk: 1710000000000
+│
+├── order_wifi
+│   ├── OW001
+│   │   ├── idOrder: "OW001"
+│   │   ├── userId: "U002"
+│   │   ├── paketWifi: "Paket 20 Mbps"
+│   │   ├── totalTagihan: 252500
+│   │   ├── statusPembayaran: "Belum Lunas"
+│   │   ├── statusPemasangan: "Menunggu Instalasi"
+│   │   ├── metodeBayar: "Transfer"
+│   │   ├── kodeVa: "8806OW001..."
+│   │   ├── waktuDaftar: 1710000000000
+│   │   ├── waktuBayar: 0
+│   │   └── waktuTempo: 1712592000000
+│
+├── produk
+│   ├── PR001
+│   │   ├── idProduk: "PR001"
+│   │   ├── jenisProduk: "RAM"
+│   │   ├── namaProduk: "RAM Kingston 8GB"
+│   │   ├── stock: 10
+│   │   └── harga: 350000
+│
+├── transaksi
+│   ├── TR001
+│   │   ├── idTransaksi: "TR001"
+│   │   ├── userId: "U002"
+│   │   ├── metodeBayar: "Transfer"
+│   │   ├── totalBayar: 350000
+│   │   ├── alamat: "Jl. Merdeka No. 12"
+│   │   ├── status: "Diproses"
+│   │   ├── timestamp: 1710000000000
+│   │   └── produk: [ { idProduk: "PR001", ... } ]
+│
+└── counters
+    ├── users: 3
+    ├── keluhan: 1
+    ├── notifikasi: 8
+    ├── servis_komputer: 1
+    ├── order_wifi: 1
+    ├── produk: 16
+    └── transaksi: 1
+==================================================================== */
