@@ -25,7 +25,7 @@ class MyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-
+        Log.d("MyAppCheck", "KODE MYAPP BERHASIL DIPANGGIL OTOMATIS!")
         // NOTE: Inisialisasi Firebase Core saat aplikasi pertama kali berjalan
         FirebaseApp.initializeApp(this)
 
@@ -34,14 +34,14 @@ class MyApp : Application() {
 
         // NOTE: Mengaktifkan offline disk persistence pada Firebase Realtime Database
         try {
-            val db = FirebaseDatabase.getInstance()
-            db.setPersistenceEnabled(true)
+            FirebaseDatabase.getInstance().setPersistenceEnabled(true)
+
         } catch (e: Exception) {
             Log.w(TAG, "Persistence sudah aktif atau gagal diaktifkan: ${e.message}")
         }
 
         // NOTE: Eksekusi seeder lengkap untuk mempersiapkan mockup data di seluruh halaman View
-        // runAllSeeders()
+        runAllSeeders()
     }
 
     // NOTE: Menjalankan seluruh seeder (Users -> Chat -> Notif -> Produk -> Servis -> WiFi -> Keluhan) secara berurutan
