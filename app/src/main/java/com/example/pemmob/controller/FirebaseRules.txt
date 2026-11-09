@@ -1,3 +1,6 @@
+// NOTE: File ini digunakan sebagai pemetaan struktur database Firebase Realtime Database
+// IMPORTANT: FIle ini harus diupdate jika ada perubahan pada controller
+
 {
   "rules": {
     ".read": true,

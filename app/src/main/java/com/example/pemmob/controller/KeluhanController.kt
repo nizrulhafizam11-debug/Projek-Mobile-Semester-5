@@ -37,6 +37,8 @@ class KeluhanController {
     )
 
     // NOTE: Mengirim dan menyimpan data keluhan baru ke Firebase dengan penomoran otomatis K001, K002 (kompatibilitas lama)
+
+    /*
     fun insertAduan(
         aduan: KeluhanWifi,
         onSuccess: () -> Unit,
@@ -45,15 +47,20 @@ class KeluhanController {
         insertAduan(aduan, { onSuccess() }, onFailure)
     }
 
+    */
+
     // NOTE: Menyimpan data keluhan aduan dengan mengembalikan ID keluhan baru pada callback onSuccess
     fun insertAduan(
         aduan: KeluhanWifi,
         onSuccess: (String) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        val currentUserId = if (aduan.userId.isNotBlank()) aduan.userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
-        val currentName = if (aduan.namaPelanggan.isNotBlank()) aduan.namaPelanggan else if (SessionManager.userName.isNotBlank()) SessionManager.userName else "Budi Santoso"
-        val currentPhone = if (aduan.nomorHp.isNotBlank()) aduan.nomorHp else if (SessionManager.userPhone.isNotBlank()) SessionManager.userPhone else "0822000002"
+        val currentUserId =
+            if (aduan.userId.isNotBlank()) aduan.userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val currentName =
+            if (aduan.namaPelanggan.isNotBlank()) aduan.namaPelanggan else if (SessionManager.userName.isNotBlank()) SessionManager.userName else "Budi Santoso"
+        val currentPhone =
+            if (aduan.nomorHp.isNotBlank()) aduan.nomorHp else if (SessionManager.userPhone.isNotBlank()) SessionManager.userPhone else "0822000002"
 
         FirebaseHelper.generateIncrementalId(
             database = database,
@@ -102,8 +109,10 @@ class KeluhanController {
         onFailure: (Exception) -> Unit
     ) {
         val targetUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
-        val targetName = if (SessionManager.userName.isNotBlank()) SessionManager.userName else "Budi Santoso"
-        val targetPhone = if (SessionManager.userPhone.isNotBlank()) SessionManager.userPhone else "0822000002"
+        val targetName =
+            if (SessionManager.userName.isNotBlank()) SessionManager.userName else "Budi Santoso"
+        val targetPhone =
+            if (SessionManager.userPhone.isNotBlank()) SessionManager.userPhone else "0822000002"
 
         val aduan = KeluhanWifi(
             diagId = diagId,
