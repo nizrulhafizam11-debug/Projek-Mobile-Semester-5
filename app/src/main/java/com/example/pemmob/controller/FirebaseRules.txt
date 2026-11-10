@@ -1,6 +1,8 @@
 // NOTE: File ini digunakan sebagai pemetaan struktur database Firebase Realtime Database
 // IMPORTANT: FIle ini harus diupdate jika ada perubahan pada controller
 
+
+//NOTE: Aturan untuk rules Firebase Realtime Database
 {
   "rules": {
     ".read": true,
@@ -31,6 +33,8 @@
     }
   }
 }
+
+
 
 /* ====================================================================
    STRUKTUR DATABASE FIREBASE REALTIME DATABASE (SINKRONISASI VIEW)

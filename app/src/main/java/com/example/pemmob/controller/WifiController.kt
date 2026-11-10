@@ -60,6 +60,7 @@ class WifiController {
         }
     }
 
+    /*
     // NOTE: Membuat order baru pemasangan WiFi dengan parameter nama paket sederhana (kompatibilitas lama)
     fun createOrder(
         paketWifi: String,
@@ -83,6 +84,7 @@ class WifiController {
             onFailure = onFailure
         )
     }
+     */
 
     // NOTE: Membuat order baru atau upgrade paket WiFi dengan parameter lengkap dari form input View (PasangBaru / Upgrade)
     fun createOrder(
@@ -155,7 +157,8 @@ class WifiController {
         onSuccess: (String) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        val targetUserId = if (order.userId.isNotBlank()) order.userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val targetUserId =
+            if (order.userId.isNotBlank()) order.userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         if (order.idOrder.isNotBlank()) {
             val toSave = order.copy(userId = targetUserId)
@@ -173,7 +176,8 @@ class WifiController {
             prefix = "OW",
             digits = 3,
             onSuccess = { idOrder ->
-                val tagihanId = if (order.idTagihan.isNotBlank()) order.idTagihan else "#WF-${(90000..99999).random()}"
+                val tagihanId =
+                    if (order.idTagihan.isNotBlank()) order.idTagihan else "#WF-${(90000..99999).random()}"
                 val toSave = order.copy(
                     idOrder = idOrder,
                     idTagihan = tagihanId,
@@ -201,10 +205,18 @@ class WifiController {
         val ref = database.getReference(NODE_ORDER_WIFI).child(idOrder)
 
         val kodeVa = when {
-            metodeBayar.contains("va", ignoreCase = true) || metodeBayar.contains("virtual", ignoreCase = true) ->
+            metodeBayar.contains("va", ignoreCase = true) || metodeBayar.contains(
+                "virtual",
+                ignoreCase = true
+            ) ->
                 "8806${idOrder}${System.currentTimeMillis()}"
-            metodeBayar.contains("wallet", ignoreCase = true) || metodeBayar.contains("gopay", ignoreCase = true) ->
+
+            metodeBayar.contains("wallet", ignoreCase = true) || metodeBayar.contains(
+                "gopay",
+                ignoreCase = true
+            ) ->
                 "08${System.currentTimeMillis()}"
+
             else ->
                 "QRIS-${System.currentTimeMillis()}"
         }
@@ -265,7 +277,12 @@ class WifiController {
             .get()
             .addOnSuccessListener { snapshot ->
                 val orders = snapshot.children.mapNotNull { it.getValue(WifiOrder::class.java) }
-                val unpaid = orders.firstOrNull { it.statusPembayaran.equals("Menunggu Pembayaran", ignoreCase = true) || it.statusPembayaran.equals("Belum Lunas", ignoreCase = true) }
+                val unpaid = orders.firstOrNull {
+                    it.statusPembayaran.equals(
+                        "Menunggu Pembayaran",
+                        ignoreCase = true
+                    ) || it.statusPembayaran.equals("Belum Lunas", ignoreCase = true)
+                }
                     ?: orders.firstOrNull()
                     ?: WifiOrder(
                         idOrder = "OW001",
@@ -310,7 +327,8 @@ class WifiController {
             .limitToLast(1)
             .get()
             .addOnSuccessListener { snapshot ->
-                val latest = snapshot.children.mapNotNull { it.getValue(WifiOrder::class.java) }.firstOrNull()
+                val latest = snapshot.children.mapNotNull { it.getValue(WifiOrder::class.java) }
+                    .firstOrNull()
                     ?: WifiOrder(
                         idOrder = "OW001",
                         userId = targetUserId,
