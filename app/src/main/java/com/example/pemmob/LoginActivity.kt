@@ -18,72 +18,83 @@ class LoginActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Cek status session jika user sudah login sebelumnya
+        if (SessionManager.isLoggedIn) {
+            val intent = Intent(this, MainActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            finish()
+            return
+        }
+
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        binding.tombolLogin.setOnClickListener {
+        setupListeners()
+    }
 
-            val email = binding.usernameInput.text.toString().trim()
+    private fun setupListeners() {
+        binding.tombolLogin.setOnClickListener {
+            val identifier = binding.usernameInput.text.toString().trim()
             val password = binding.passwordInput.text.toString().trim()
 
-            if (email.isEmpty()) {
-                binding.usernameInput.error = "Email wajib diisi"
+            if (identifier.isEmpty()) {
+                binding.usernameInput.error = "Email / No HP wajib diisi"
+                binding.usernameInput.requestFocus()
                 return@setOnClickListener
             }
 
             if (password.isEmpty()) {
                 binding.passwordInput.error = "Password wajib diisi"
+                binding.passwordInput.requestFocus()
                 return@setOnClickListener
             }
 
-            binding.progressBar.visibility = View.VISIBLE
-            binding.tombolLogin.isEnabled = false
+            setLoading(true)
 
-            Log.d("LoginActivity", "attempt_login email=$email")
+            Log.d("LoginActivity", "attempt_login identifier=$identifier")
 
             userController.loginUser(
-                email = email,
+                email = identifier,
                 password = password,
                 onSuccess = { user ->
+                    setLoading(false)
 
                     Log.d("LoginActivity", "login_success userId=${user.userid}")
 
-                    SessionManager.setUserId(this, user.userid)
-
-                    binding.progressBar.visibility = View.GONE
-                    binding.tombolLogin.isEnabled = true
-
-                    Log.d(
-                        "LoginActivity",
-                        "session_saved userId=${SessionManager.userId}"
+                    // Simpan data sesi lengkap ke SessionManager
+                    SessionManager.setSession(
+                        context = this,
+                        id = user.userid,
+                        role = user.role,
+                        name = user.namaLengkap,
+                        email = user.email,
+                        phone = user.nomorHP,
+                        alamat = user.alamat
                     )
 
-                    Toast.makeText(this, "Login Berhasil!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Login Berhasil! Selamat datang, ${user.namaLengkap}", Toast.LENGTH_SHORT).show()
 
-                    startActivity(Intent(this, BerandaActivity::class.java))
+                    // Arahkan ke halaman utama (MainActivity)
+                    val intent = Intent(this, MainActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    startActivity(intent)
                     finish()
                 },
                 onFailure = { message ->
-
+                    setLoading(false)
                     Log.e("LoginActivity", "login_failed reason=$message")
-
-                    binding.progressBar.visibility = View.GONE
-                    binding.tombolLogin.isEnabled = true
-
                     Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 }
             )
         }
 
+        // Navigasi ke halaman Registrasi
         binding.txtDaftar.setOnClickListener {
             startActivity(Intent(this, RegistrasiActivity::class.java))
         }
-
-
-
     }
 
-    //belum diimplementasikan, penggunaan setLoading(true), setLoading(false)
     private fun setLoading(isLoading: Boolean) {
         binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
         binding.tombolLogin.isEnabled = !isLoading

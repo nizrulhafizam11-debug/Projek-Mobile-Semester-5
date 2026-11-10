@@ -23,21 +23,32 @@ class RegistrasiActivity : AppCompatActivity() {
         binding = ActivityRegistrasiBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val adapter = ArrayAdapter.createFromResource(
+        setupGenderSpinner()
+        setupListeners()
+    }
+
+    private fun setupGenderSpinner() {
+        val genderOptions = arrayOf("Pilih Jenis Kelamin", "Laki-laki", "Perempuan")
+        val adapter = ArrayAdapter(
             this,
-            R.array.gender_options,
-            R.layout.component_spinner_item_gender
+            android.R.layout.simple_spinner_dropdown_item,
+            genderOptions
         )
-
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         binding.genderSpinner.adapter = adapter
+    }
 
+    private fun setupListeners() {
+        // Navigasi kembali ke LoginActivity via tombol back di header
         binding.btnBack.setOnClickListener {
             finish()
         }
 
-        binding.tombolRegister.setOnClickListener {
+        // Navigasi kembali ke LoginActivity via teks di bawah form registrasi
+        binding.txtLogin.setOnClickListener {
+            finish()
+        }
 
+        binding.tombolRegister.setOnClickListener {
             val nama = binding.nameInput.text.toString().trim()
             val phone = binding.phoneInput.text.toString().trim()
             val email = binding.emailInput.text.toString().trim()
@@ -46,42 +57,56 @@ class RegistrasiActivity : AppCompatActivity() {
             val confirm = binding.confirmPasswordInput.text.toString().trim()
 
             val genderIndex = binding.genderSpinner.selectedItemPosition
-            val gender = binding.genderSpinner.selectedItem.toString()
+            val gender = if (genderIndex > 0) binding.genderSpinner.selectedItem.toString() else ""
 
             if (nama.isEmpty()) {
                 binding.nameInput.error = "Nama wajib diisi"
+                binding.nameInput.requestFocus()
                 return@setOnClickListener
             }
 
             if (phone.isEmpty()) {
                 binding.phoneInput.error = "Nomor HP wajib diisi"
+                binding.phoneInput.requestFocus()
                 return@setOnClickListener
             }
 
             if (email.isEmpty()) {
                 binding.emailInput.error = "Email wajib diisi"
+                binding.emailInput.requestFocus()
+                return@setOnClickListener
+            }
+
+            if (genderIndex == 0 || gender.isEmpty()) {
+                Toast.makeText(this, "Silakan pilih jenis kelamin", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
             if (alamat.isEmpty()) {
                 binding.addressInput.error = "Alamat wajib diisi"
+                binding.addressInput.requestFocus()
                 return@setOnClickListener
             }
 
             if (password.isEmpty()) {
                 binding.passwordRegisterInput.error = "Password wajib diisi"
+                binding.passwordRegisterInput.requestFocus()
+                return@setOnClickListener
+            }
+
+            if (password.length < 6) {
+                binding.passwordRegisterInput.error = "Password minimal 6 karakter"
+                binding.passwordRegisterInput.requestFocus()
                 return@setOnClickListener
             }
 
             if (password != confirm) {
                 binding.confirmPasswordInput.error = "Password tidak cocok"
+                binding.confirmPasswordInput.requestFocus()
                 return@setOnClickListener
             }
 
-            if (genderIndex == 0) {
-                Toast.makeText(this, "Pilih jenis kelamin", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
+            setLoading(true)
 
             val userBaru = User(
                 namaLengkap = nama,
@@ -89,35 +114,33 @@ class RegistrasiActivity : AppCompatActivity() {
                 email = email,
                 jenisKelamin = gender,
                 alamat = alamat,
-                password = password
+                password = password,
+                role = "User"
             )
-
-            binding.progressBar.visibility = View.VISIBLE
-            binding.tombolRegister.isEnabled = false
 
             Log.d("RegistrasiActivity", "attempt_register email=$email")
 
             userController.registerUser(
-                userBaru,
+                user = userBaru,
                 onSuccess = { userId ->
-
-                    binding.progressBar.visibility = View.GONE
-                    binding.tombolRegister.isEnabled = true
+                    setLoading(false)
 
                     Log.d("RegistrasiActivity", "register_success userId=$userId")
 
-                    SessionManager.setUserId(
-                        this, userId
-
+                    // Simpan data sesi baru ke SessionManager
+                    SessionManager.setSession(
+                        context = this,
+                        id = userId,
+                        role = "User",
+                        name = nama,
+                        email = email,
+                        phone = phone,
+                        alamat = alamat
                     )
 
-                    Log.d(
-                        "RegistrasiActivity",
-                        "session_saved isLoggedIn=${SessionManager.isLoggedIn}, userId=${SessionManager.userId}"
-                    )
+                    Toast.makeText(this, "Registrasi berhasil!", Toast.LENGTH_SHORT).show()
 
-                    Toast.makeText(this, "Registrasi berhasil", Toast.LENGTH_SHORT).show()
-
+                    // Pindah ke halaman konfirmasi registrasi
                     val intent = Intent(this, KonfirmasiRegistrasiActivity::class.java).apply {
                         putExtra("nama", nama)
                         putExtra("email", email)
@@ -127,15 +150,16 @@ class RegistrasiActivity : AppCompatActivity() {
                     finish()
                 },
                 onFailure = { message ->
-
-                    binding.progressBar.visibility = View.GONE
-                    binding.tombolRegister.isEnabled = true
-
+                    setLoading(false)
                     Log.e("RegistrasiActivity", "register_failed reason=$message")
-
                     Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                 }
             )
         }
+    }
+
+    private fun setLoading(isLoading: Boolean) {
+        binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
+        binding.tombolRegister.isEnabled = !isLoading
     }
 }

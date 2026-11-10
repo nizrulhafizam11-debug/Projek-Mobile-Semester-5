@@ -96,7 +96,7 @@ class UserController {
             }
     }
 
-    // NOTE: Memvalidasi kredensial login pengguna berdasarkan kecocokan email dan hash password SHA-256
+    // NOTE: Memvalidasi kredensial login pengguna berdasarkan kecocokan email atau nomor HP dan hash password SHA-256
     fun loginUser(
         email: String,
         password: String,
@@ -108,24 +108,43 @@ class UserController {
             return
         }
 
-        val emailNormalized = email.trim().lowercase()
+        val input = email.trim()
+        val emailNormalized = input.lowercase()
         val hashed = FirebaseHelper.sha256(password)
+        val userRef = database.getReference(NODE_USERS)
 
-        database.getReference(NODE_USERS)
-            .orderByChild("email")
+        // Cek login via Email
+        userRef.orderByChild("email")
             .equalTo(emailNormalized)
             .get()
             .addOnSuccessListener { snap ->
                 val user = snap.children.mapNotNull {
                     it.getValue(User::class.java)
-                }.firstOrNull { it.password == hashed }
+                }.firstOrNull { it.password == hashed || it.password == password }
 
-                if (user == null) {
-                    onFailure("Email atau password salah")
+                if (user != null) {
+                    onSuccess(user)
                     return@addOnSuccessListener
                 }
 
-                onSuccess(user)
+                // Jika tidak ditemukan via email, coba cek via nomorHP
+                userRef.orderByChild("nomorHP")
+                    .equalTo(input)
+                    .get()
+                    .addOnSuccessListener { snapHp ->
+                        val userByPhone = snapHp.children.mapNotNull {
+                            it.getValue(User::class.java)
+                        }.firstOrNull { it.password == hashed || it.password == password }
+
+                        if (userByPhone != null) {
+                            onSuccess(userByPhone)
+                        } else {
+                            onFailure("Email / No HP atau password salah")
+                        }
+                    }
+                    .addOnFailureListener {
+                        onFailure("Email / No HP atau password salah")
+                    }
             }
             .addOnFailureListener {
                 onFailure(it.message ?: "Gagal proses login")

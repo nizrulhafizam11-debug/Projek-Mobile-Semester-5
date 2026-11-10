@@ -1,10 +1,13 @@
 package com.example.pemmob
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import com.example.pemmob.controller.SessionManager
 
 class ProfilActivity : BaseActivity() {
 
@@ -15,7 +18,20 @@ class ProfilActivity : BaseActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_profil)
         setupBaseUI(R.id.rootCoordinator)
+        setupUserProfile()
         setupClickListeners()
+    }
+
+    private fun setupUserProfile() {
+        val tvName = findViewById<TextView>(R.id.tvProfileName)
+        val tvEmail = findViewById<TextView>(R.id.tvProfileEmail)
+
+        if (SessionManager.userName.isNotBlank()) {
+            tvName?.text = SessionManager.userName
+        }
+        if (SessionManager.userEmail.isNotBlank()) {
+            tvEmail?.text = SessionManager.userEmail
+        }
     }
 
     private fun setupClickListeners() {
@@ -37,8 +53,15 @@ class ProfilActivity : BaseActivity() {
         findViewById<LinearLayout>(R.id.menuTelepon)?.setOnClickListener {
             showToast("Menu Nomor Telepon")
         }
+
+        // Tombol Logout berfungsi menghapus sesi dan kembali ke LoginActivity
         findViewById<LinearLayout>(R.id.btnLogout)?.setOnClickListener {
+            SessionManager.clear(this)
             showToast("Berhasil Keluar")
+            val intent = Intent(this, LoginActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            startActivity(intent)
+            finish()
         }
     }
 

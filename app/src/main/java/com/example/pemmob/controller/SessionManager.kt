@@ -6,7 +6,7 @@ import androidx.core.content.edit
 /**
  * Pengelola sesi lokal pengguna (SharedPreferences).
  * Menyimpan informasi login seperti userId, role, nama, email, nomor HP, dan alamat
- * agar sinkron dengan kebutuhan View (ProfilActivity, ServiceKomputerActivity, TagihanWifiActivity).
+ * agar sinkron dengan kebutuhan View (LoginActivity, RegistrasiActivity, ProfilActivity).
  */
 object SessionManager {
 
@@ -48,14 +48,9 @@ object SessionManager {
         userEmail = sp.getString(KEY_USER_EMAIL, "") ?: ""
         userPhone = sp.getString(KEY_USER_PHONE, "") ?: ""
         userAlamat = sp.getString(KEY_USER_ALAMAT, "") ?: ""
-
-        // NOTE: Inisialisasi data demo fallback jika session masih kosong agar tampilan View dapat terisi langsung
-        if (userId.isEmpty()) {
-            initDefaultDemoUser(context)
-        }
     }
 
-    // NOTE: Menetapkan pengguna demo default (U002 - Budi Santoso) agar data pada View prototipe langsung aktif
+    // NOTE: Menetapkan pengguna demo default (U002 - Budi Santoso) jika dibutuhkan untuk keperluan pengujian
     fun initDefaultDemoUser(context: Context) {
         setSession(
             context = context,
