@@ -1,0 +1,305 @@
+package com.example.pemmob.controller
+
+import android.util.Log
+import com.google.firebase.database.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Controller untuk mengelola notifikasi sistem bagi pelanggan, teknisi, maupun admin
+ * agar sinkron dengan file View NotifikasiActivity (Pusat Pemberitahuan, status dibaca, dan tandai semua dibaca).
+ */
+class NotifikasiController {
+
+    companion object {
+        private const val TAG = "NotifikasiController"
+        private const val NODE_NOTIFIKASI = "notifikasi"
+        private const val COUNTER_NOTIFIKASI = "notifikasi"
+    }
+
+    private val database by lazy {
+        FirebaseDatabase.getInstance()
+    }
+
+    private val listenerManager = FirebaseHelper.ListenerManager()
+
+    data class Notifikasi(
+        var idNotif: String = "",
+        var userId: String = "",
+        var judul: String = "",
+        var isi: String = "",
+        var timestamp: Long = 0L,
+        var isRead: Boolean = false,
+        var kategori: String = "Servis",
+        var waktuFormat: String = "10:30 WIB"
+    )
+
+    // NOTE: Menyimpan notifikasi baru ke Firebase dengan penomoran otomatis (N001, dst) dan waktu terformat
+    fun insertNotifikasi(
+        notifikasi: Notifikasi,
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val targetUserId = if (notifikasi.userId.isNotBlank()) notifikasi.userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+
+        FirebaseHelper.generateIncrementalId(
+            database = database,
+            counterKey = COUNTER_NOTIFIKASI,
+            prefix = "N",
+            digits = 3,
+            onSuccess = { notifId ->
+                val now = if (notifikasi.timestamp == 0L) System.currentTimeMillis() else notifikasi.timestamp
+                val timeFormat = SimpleDateFormat("HH:mm 'WIB'", Locale("id", "ID"))
+                val formattedTime = if (notifikasi.waktuFormat.isNotBlank()) notifikasi.waktuFormat else timeFormat.format(Date(now))
+
+                val data = notifikasi.copy(
+                    idNotif = notifId,
+                    userId = targetUserId,
+                    timestamp = now,
+                    waktuFormat = formattedTime
+                )
+
+                database.getReference(NODE_NOTIFIKASI)
+                    .child(notifId)
+                    .setValue(data)
+                    .addOnSuccessListener {
+                        Log.d(TAG, "insert notifikasi success id=$notifId")
+                        onSuccess()
+                    }
+                    .addOnFailureListener {
+                        Log.e(TAG, "insert notifikasi failed: ${it.message}")
+                        onFailure(it)
+                    }
+            },
+            onFailure = { error ->
+                Log.e(TAG, "Gagal membuat ID notifikasi: ${error.message}")
+                onFailure(error)
+            }
+        )
+    }
+
+    // NOTE: Mengambil riwayat notifikasi untuk pengguna yang sedang aktif (fallback ke U002 bila belum login)
+    fun getNotifikasi(
+        onSuccess: (List<Notifikasi>) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val targetUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        getNotifikasiByUserId(targetUserId, onSuccess, onFailure)
+    }
+
+    // NOTE: Mengambil riwayat notifikasi berdasarkan userId spesifik
+    fun getNotifikasiByUserId(
+        userId: String,
+        onSuccess: (List<Notifikasi>) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        if (userId.isBlank()) {
+            onFailure(Exception("UserId tidak boleh kosong"))
+            return
+        }
+
+        database.getReference(NODE_NOTIFIKASI)
+            .orderByChild("userId")
+            .equalTo(userId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val list = snapshot.children
+                    .mapNotNull { it.getValue(Notifikasi::class.java) }
+                    .sortedByDescending { it.timestamp }
+
+                onSuccess(list)
+            }
+            .addOnFailureListener {
+                Log.e(TAG, "getNotifikasi failed: ${it.message}")
+                onFailure(it)
+            }
+    }
+
+    // NOTE: Mendengarkan perubahan notifikasi pengguna secara realtime untuk memperbarui badge pada NotifikasiActivity & MainActivity
+    fun getNotifikasiRealtime(
+        userId: String = "",
+        onUpdate: (List<Notifikasi>) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val targetUserId = if (userId.isNotBlank()) userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val key = "notif_$targetUserId"
+        val ref = database.getReference(NODE_NOTIFIKASI)
+
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = snapshot.children
+                    .mapNotNull { it.getValue(Notifikasi::class.java) }
+                    .filter { it.userId == targetUserId }
+                    .sortedByDescending { it.timestamp }
+
+                onUpdate(list)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                onError(error.toException())
+            }
+        }
+
+        listenerManager.registerListener(key, ref, listener)
+    }
+
+    // NOTE: Menandai seluruh notifikasi milik pengguna sebagai terbaca saat tombol 'Tandai Semua Dibaca' ditekan di View
+    fun markAllAsRead(
+        userId: String = "",
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val targetUserId = if (userId.isNotBlank()) userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+
+        database.getReference(NODE_NOTIFIKASI)
+            .orderByChild("userId")
+            .equalTo(targetUserId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val updates = mutableMapOf<String, Any>()
+                for (child in snapshot.children) {
+                    val key = child.key ?: continue
+                    updates["$key/isRead"] = true
+                }
+
+                if (updates.isNotEmpty()) {
+                    database.getReference(NODE_NOTIFIKASI)
+                        .updateChildren(updates)
+                        .addOnSuccessListener { onSuccess() }
+                        .addOnFailureListener(onFailure)
+                } else {
+                    onSuccess()
+                }
+            }
+            .addOnFailureListener(onFailure)
+    }
+
+    // NOTE: Mengubah status satu notifikasi spesifik menjadi sudah dibaca
+    fun markAsRead(
+        idNotif: String,
+        onSuccess: () -> Unit = {},
+        onFailure: (Exception) -> Unit = {}
+    ) {
+        if (idNotif.isBlank()) return
+
+        database.getReference(NODE_NOTIFIKASI)
+            .child(idNotif)
+            .child("isRead")
+            .setValue(true)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener(onFailure)
+    }
+
+    // NOTE: Menghapus listener realtime pada key tertentu
+    fun removeListener(key: String) {
+        listenerManager.removeListener(key)
+    }
+
+    // NOTE: Membersihkan seluruh listener notifikasi aktif
+    fun removeAllListeners() {
+        listenerManager.removeAllListeners()
+    }
+
+    // NOTE: Mengisi data awal (seeder) notifikasi agar sinkron dengan item notifikasi yang ditampilkan pada NotifikasiActivity
+    fun seedNotifikasi(
+        onSuccess: () -> Unit,
+        onFailure: (String) -> Unit
+    ) {
+        val notifRef = database.getReference(NODE_NOTIFIKASI)
+        val counterRef = database.getReference("counters").child(COUNTER_NOTIFIKASI)
+
+        notifRef.get().addOnSuccessListener { snapshot ->
+            if (snapshot.exists()) {
+                onFailure("Seeder notifikasi sudah dijalankan sebelumnya")
+                return@addOnSuccessListener
+            }
+
+            val now = System.currentTimeMillis()
+
+            val data = mapOf(
+                // === NOTIFIKASI UNTUK USER/PELANGGAN (U002) ===
+                "N001" to Notifikasi(
+                    idNotif = "N001",
+                    userId = "U002",
+                    judul = "Teknisi Menuju Lokasi",
+                    isi = "Andi Teknisi sedang menuju ke lokasi Anda untuk pengecekan komputer.",
+                    timestamp = now - 1800000,
+                    isRead = false,
+                    kategori = "Servis",
+                    waktuFormat = "10:30 WIB"
+                ),
+                "N002" to Notifikasi(
+                    idNotif = "N002",
+                    userId = "U002",
+                    judul = "Tagihan Servis Selesai",
+                    isi = "Proses servis komputer selesai. Silakan lakukan pembayaran sesuai invoice.",
+                    timestamp = now - 7200000,
+                    isRead = true,
+                    kategori = "Tagihan",
+                    waktuFormat = "08:15 WIB"
+                ),
+                "N003" to Notifikasi(
+                    idNotif = "N003",
+                    userId = "U002",
+                    judul = "Tagihan WiFi Bulan Juni",
+                    isi = "Tagihan langganan internet WiFi periode Juni 2026 sebesar Rp 325.000 telah terbit.",
+                    timestamp = now - 86400000,
+                    isRead = true,
+                    kategori = "WiFi",
+                    waktuFormat = "Kemarin"
+                ),
+
+                // === NOTIFIKASI UNTUK TEKNISI (U003) ===
+                "N004" to Notifikasi(
+                    idNotif = "N004",
+                    userId = "U003",
+                    judul = "Pemesanan WiFi Baru",
+                    isi = "Ada pesanan instalasi WiFi baru di Jl. Merdeka No. 45. Segera konfirmasi jadwal.",
+                    timestamp = now - 1200000,
+                    isRead = false,
+                    kategori = "WiFi",
+                    waktuFormat = "11:20 WIB"
+                ),
+                "N005" to Notifikasi(
+                    idNotif = "N005",
+                    userId = "U003",
+                    judul = "Servis Komputer Baru",
+                    isi = "Tugas Baru: Laptop Asus ROG Strix G15 kendala overheat menunggu penjemputan.",
+                    timestamp = now - 900000,
+                    isRead = true,
+                    kategori = "Servis",
+                    waktuFormat = "10:00 WIB"
+                ),
+
+                // === NOTIFIKASI UNTUK ADMIN (U001) ===
+                "N006" to Notifikasi(
+                    idNotif = "N006",
+                    userId = "U001",
+                    judul = "Laporan Keuangan",
+                    isi = "Rekapitulasi pendapatan mingguan periode ini telah siap diunduh.",
+                    timestamp = now - 3600000,
+                    isRead = false,
+                    kategori = "Sistem",
+                    waktuFormat = "09:00 WIB"
+                )
+            )
+
+            notifRef.updateChildren(data)
+                .addOnSuccessListener {
+                    counterRef.setValue(6L)
+                        .addOnSuccessListener { onSuccess() }
+                        .addOnFailureListener {
+                            onFailure(it.message ?: "Gagal mengatur nilai counter notifikasi")
+                        }
+                }
+                .addOnFailureListener {
+                    onFailure(it.message ?: "Seeder notifikasi gagal dieksekusi")
+                }
+        }.addOnFailureListener {
+            onFailure(it.message ?: "Gagal mengakses Firebase database")
+        }
+    }
+
+    // TODO: Tambahkan pengiriman push notification berbasis FCM (Firebase Cloud Messaging) ke perangkat target
+}
