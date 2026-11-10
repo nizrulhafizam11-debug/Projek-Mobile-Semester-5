@@ -28,6 +28,7 @@
         <activity android:name=".KonfirmasiRegistrasiActivity" />
         <activity android:name=".ChatActivity" />
         <activity android:name=".ProfilActivity" />
+        <activity android:name=".UpdateProfileActivity" />
         <activity android:name=".NotifikasiActivity" />
         <activity android:name=".ServiceKomputerActivity" />
         <activity android:name=".TrackerActivity" />

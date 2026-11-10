@@ -2,7 +2,6 @@ package com.example.pemmob
 
 import android.content.Intent
 import android.os.Bundle
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -22,6 +21,11 @@ class ProfilActivity : BaseActivity() {
         setupClickListeners()
     }
 
+    override fun onResume() {
+        super.onResume()
+        setupUserProfile()
+    }
+
     private fun setupUserProfile() {
         val tvName = findViewById<TextView>(R.id.tvProfileName)
         val tvEmail = findViewById<TextView>(R.id.tvProfileEmail)
@@ -36,10 +40,12 @@ class ProfilActivity : BaseActivity() {
 
     private fun setupClickListeners() {
         findViewById<LinearLayout>(R.id.btnEditAvatar)?.setOnClickListener {
-            showToast("Edit Foto Profil")
+            val intent = Intent(this, UpdateProfileActivity::class.java)
+            startActivity(intent)
         }
         findViewById<LinearLayout>(R.id.menuEditProfil)?.setOnClickListener {
-            showToast("Menu Edit Profil")
+            val intent = Intent(this, UpdateProfileActivity::class.java)
+            startActivity(intent)
         }
         findViewById<LinearLayout>(R.id.menuRiwayat)?.setOnClickListener {
             showToast("Menu Riwayat Pesanan")
@@ -48,7 +54,8 @@ class ProfilActivity : BaseActivity() {
             showToast("Menu Reward & Poin")
         }
         findViewById<LinearLayout>(R.id.menuKeamanan)?.setOnClickListener {
-            showToast("Menu Keamanan Akun")
+            val intent = Intent(this, UpdateProfileActivity::class.java)
+            startActivity(intent)
         }
         findViewById<LinearLayout>(R.id.menuTelepon)?.setOnClickListener {
             showToast("Menu Nomor Telepon")
