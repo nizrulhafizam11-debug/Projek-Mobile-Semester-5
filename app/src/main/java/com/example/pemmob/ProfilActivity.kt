@@ -7,6 +7,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import com.example.pemmob.controller.SessionManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class ProfilActivity : BaseActivity() {
 
@@ -61,15 +62,33 @@ class ProfilActivity : BaseActivity() {
             showToast("Menu Nomor Telepon")
         }
 
-        // Tombol Logout berfungsi menghapus sesi dan kembali ke LoginActivity
+        // Tombol Logout menampilkan dialog konfirmasi sebelum keluar
         findViewById<LinearLayout>(R.id.btnLogout)?.setOnClickListener {
-            SessionManager.clear(this)
-            showToast("Berhasil Keluar")
-            val intent = Intent(this, LoginActivity::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
-            finish()
+            showLogoutConfirmationDialog()
         }
+    }
+
+    private fun showLogoutConfirmationDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Konfirmasi Keluar")
+            .setMessage("Apakah Anda yakin ingin keluar dari akun?")
+            .setPositiveButton("Iya") { dialog, _ ->
+                dialog.dismiss()
+                performLogout()
+            }
+            .setNegativeButton("Tidak") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .show()
+    }
+
+    private fun performLogout() {
+        SessionManager.clear(this)
+        showToast("Berhasil Keluar")
+        val intent = Intent(this, LoginActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        startActivity(intent)
+        finish()
     }
 
     private fun showToast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
