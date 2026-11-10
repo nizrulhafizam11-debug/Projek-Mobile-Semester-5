@@ -636,13 +636,13 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginBottom="32dp"
-                android:text="TechCare Mobile v2.4.0 • Build 2026"
+                android:text="KOMNET Mobile v1.0.0 • Build 2026"
                 android:textColor="@color/text_muted"
                 android:textSize="11sp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Header Overlay TechCare Profile (Fixed Top) -->
+    <!-- Header Overlay KOMNET Profile (Fixed Top) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -659,7 +659,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TechCare"
+                android:text="KOMNET"
                 android:textColor="#2563EB"
                 android:textSize="12sp"
                 android:textStyle="bold" />
