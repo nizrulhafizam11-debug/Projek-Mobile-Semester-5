@@ -44,7 +44,7 @@ class ProfilActivity : BaseActivity() {
             startActivity(intent)
         }
         findViewById<LinearLayout>(R.id.menuEditProfil)?.setOnClickListener {
-            val intent = Intent(this, UpdateProfileActivity::class.java)
+            val intent = Intent(this, PengaturanActivity::class.java)
             startActivity(intent)
         }
         findViewById<LinearLayout>(R.id.menuRiwayat)?.setOnClickListener {
