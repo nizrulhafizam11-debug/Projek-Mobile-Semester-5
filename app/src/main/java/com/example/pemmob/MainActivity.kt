@@ -17,7 +17,6 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         setupBaseUI(R.id.rootCoordinator)
         setupClickListeners()

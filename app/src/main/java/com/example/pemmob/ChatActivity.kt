@@ -13,7 +13,6 @@ class ChatActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         setContentView(R.layout.activity_chat)
         setupBaseUI(R.id.rootCoordinator)
         setupClickListeners()

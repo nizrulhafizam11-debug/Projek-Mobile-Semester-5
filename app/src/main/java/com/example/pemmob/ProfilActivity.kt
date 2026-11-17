@@ -15,7 +15,6 @@ class ProfilActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         setContentView(R.layout.activity_profil)
         setupBaseUI(R.id.rootCoordinator)
         setupUserProfile()

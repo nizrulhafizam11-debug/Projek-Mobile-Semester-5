@@ -20,7 +20,6 @@ class TagihanWifiActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         setContentView(R.layout.activity_tagihan_wifi)
         setupBaseUI(R.id.rootCoordinator)
 
