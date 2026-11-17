@@ -62,13 +62,14 @@ class TrackerActivity : AppCompatActivity() {
             tiketId = tiketId,
             onUpdate = { servis ->
                 if (servis != null) {
+                    val statusToUse = servis.getDisplayStatus()
                     bindTiketData(
                         id = servis.idTiket,
                         perangkat = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel,
                         kendala = if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan,
                         metode = servis.metode,
                         tanggal = servis.tanggalDibuat,
-                        status = servis.statusServis,
+                        status = statusToUse,
                         hasil = servis.hasilServis
                     )
                 }
@@ -104,7 +105,7 @@ class TrackerActivity : AppCompatActivity() {
      * Mengatur status tepat empat tahap:
      * 1. Tiket Diterima
      * 2. Menunggu Pemeriksaan
-     * 3. Sedang Diperbaiki
+     * 3. Sedang Diperbaiki / Sedang Diproses
      * 4. Selesai
      */
     private fun setupTimeline(currentStatus: String, hasilServis: String?) {
@@ -146,8 +147,13 @@ class TrackerActivity : AppCompatActivity() {
         badge3?.visibility = View.GONE
         cardHasil?.visibility = View.GONE
 
-        when (currentStatus) {
-            "Tiket Diterima" -> {
+        val statusLower = currentStatus.trim().lowercase()
+
+        when {
+            statusLower == "tiket diterima" || statusLower == "diterima" -> {
+                tvHeaderStatusBadge?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EBF2FE"))
+                tvHeaderStatusBadge?.setTextColor(colorPrimary)
+
                 // Step 1: Active (Blue)
                 circle1?.backgroundTintList = ColorStateList.valueOf(colorPrimary)
                 icon1?.setImageResource(R.drawable.ic_clipboard_check)
@@ -170,7 +176,10 @@ class TrackerActivity : AppCompatActivity() {
                 icon4?.imageTintList = ColorStateList.valueOf(textMuted)
                 tvTitle4?.setTextColor(textMuted)
             }
-            "Menunggu Pemeriksaan" -> {
+            statusLower == "menunggu pemeriksaan" || statusLower.contains("pemeriksaan") -> {
+                tvHeaderStatusBadge?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EBF2FE"))
+                tvHeaderStatusBadge?.setTextColor(colorPrimary)
+
                 // Step 1: Done (Green)
                 circle1?.backgroundTintList = ColorStateList.valueOf(colorSuccess)
                 icon1?.setImageResource(R.drawable.ic_check)
@@ -195,7 +204,11 @@ class TrackerActivity : AppCompatActivity() {
                 icon4?.imageTintList = ColorStateList.valueOf(textMuted)
                 tvTitle4?.setTextColor(textMuted)
             }
-            "Sedang Diperbaiki", "Teknisi Menuju", "Teknisi Menuju Lokasi", "Dalam Perbaikan" -> {
+            statusLower == "sedang diperbaiki" || statusLower == "sedang diproses" || statusLower == "diproses" ||
+            statusLower.contains("proses") || statusLower.contains("perbaikan") || statusLower.contains("menuju") -> {
+                tvHeaderStatusBadge?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EBF2FE"))
+                tvHeaderStatusBadge?.setTextColor(colorPrimary)
+
                 // Step 1: Done (Green)
                 circle1?.backgroundTintList = ColorStateList.valueOf(colorSuccess)
                 icon1?.setImageResource(R.drawable.ic_check)
@@ -223,7 +236,7 @@ class TrackerActivity : AppCompatActivity() {
                 icon4?.imageTintList = ColorStateList.valueOf(textMuted)
                 tvTitle4?.setTextColor(textMuted)
             }
-            "Selesai" -> {
+            statusLower == "selesai" || statusLower == "completed" -> {
                 // All Steps 1, 2, 3, 4: Done (Green)
                 circle1?.backgroundTintList = ColorStateList.valueOf(colorSuccess)
                 icon1?.setImageResource(R.drawable.ic_check)
@@ -247,7 +260,7 @@ class TrackerActivity : AppCompatActivity() {
                 icon4?.setImageResource(R.drawable.ic_check)
                 icon4?.imageTintList = ColorStateList.valueOf(Color.WHITE)
                 tvTitle4?.setTextColor(colorSuccess)
-                tvTime4?.text = "28 Sep 2026, 15:40 WIB"
+                tvTime4?.text = "Selesai dikerjakan"
                 tvTime4?.setTextColor(colorSuccess)
                 tvDesc4?.setTextColor(Color.parseColor("#334155"))
 

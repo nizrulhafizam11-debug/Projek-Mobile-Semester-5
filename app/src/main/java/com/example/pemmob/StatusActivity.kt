@@ -1,7 +1,9 @@
 package com.example.pemmob
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -32,9 +34,21 @@ class StatusActivity : BaseActivity() {
     private fun loadStatusData() {
         servisController.getServisAktifRealtime(
             onUpdate = { servis ->
-                if (servis != null) {
-                    activeServis = servis
+                activeServis = servis
+                val cardActive = findViewById<MaterialCardView>(R.id.cardActive1)
+                val parentLayout = cardActive?.parent as? ViewGroup
+                val cardIndex = parentLayout?.indexOfChild(cardActive) ?: -1
+                val tvHeaderPesananAktif = if (cardIndex > 0) parentLayout?.getChildAt(cardIndex - 1) as? TextView else null
+
+                if (servis != null && !servis.isSelesai()) {
+                    // Pesanan aktif ada dan belum selesai -> Tampilkan kartu aktif
+                    tvHeaderPesananAktif?.visibility = View.VISIBLE
+                    cardActive?.visibility = View.VISIBLE
                     bindActiveOrder(servis)
+                } else {
+                    // Jika pesanan sudah Selesai (atau tidak ada), sembunyikan dari Pesanan Aktif
+                    tvHeaderPesananAktif?.visibility = View.GONE
+                    cardActive?.visibility = View.GONE
                 }
             },
             onError = { error ->
@@ -45,8 +59,10 @@ class StatusActivity : BaseActivity() {
         servisController.getRiwayatServisRealtime(
             onUpdate = { list ->
                 val selesai = list.firstOrNull()
+                val cardHistory2 = findViewById<MaterialCardView>(R.id.cardHistory2)
                 if (selesai != null) {
                     historyServis = selesai
+                    cardHistory2?.visibility = View.VISIBLE
                     bindHistoryOrder(selesai)
                 }
             },
@@ -72,10 +88,27 @@ class StatusActivity : BaseActivity() {
         val tvPerangkat = textContainer?.getChildAt(0) as? TextView
         val tvKendala = textContainer?.getChildAt(1) as? TextView
 
+        val displayStatus = servis.getDisplayStatus()
         tvTiketId?.text = servis.idTiket
-        tvBadge?.text = servis.statusServis
+        tvBadge?.text = displayStatus
         tvPerangkat?.text = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel
         tvKendala?.text = if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan
+
+        // Update warna & background badge sesuai status
+        when {
+            servis.isSelesai() -> {
+                tvBadge?.setBackgroundResource(R.drawable.bg_badge_selesai)
+                tvBadge?.setTextColor(Color.parseColor("#16A34A"))
+            }
+            displayStatus.contains("proses", ignoreCase = true) -> {
+                tvBadge?.setBackgroundResource(R.drawable.bg_badge_proses)
+                tvBadge?.setTextColor(Color.parseColor("#EA580C"))
+            }
+            else -> {
+                tvBadge?.setBackgroundResource(R.drawable.bg_badge_status)
+                tvBadge?.setTextColor(Color.parseColor("#0D5CE5"))
+            }
+        }
     }
 
     // NOTE: Menampilkan data riwayat perbaikan selesai ke dalam kartu riwayat (cardHistory2)
@@ -90,10 +123,19 @@ class StatusActivity : BaseActivity() {
         val tvDate = rowDate?.getChildAt(1) as? TextView
         val tvBadge = rootContainer.getChildAt(2) as? TextView
 
+        val displayStatus = servis.getDisplayStatus()
         tvTitle?.text = "Service Komputer — ${servis.idTiket}"
         tvPerangkat?.text = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel
-        tvDate?.text = "${servis.tanggalDibuat} • ${servis.kendala}"
-        tvBadge?.text = servis.statusServis
+        tvDate?.text = "${servis.tanggalDibuat} • ${if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan}"
+        tvBadge?.text = displayStatus
+
+        if (servis.isSelesai()) {
+            tvBadge?.setBackgroundResource(R.drawable.bg_badge_selesai)
+            tvBadge?.setTextColor(Color.parseColor("#16A34A"))
+        } else {
+            tvBadge?.setBackgroundResource(R.drawable.bg_badge_proses)
+            tvBadge?.setTextColor(Color.parseColor("#EA580C"))
+        }
     }
 
     private fun setupClickListeners() {
@@ -111,7 +153,7 @@ class StatusActivity : BaseActivity() {
                 putExtra("EXTRA_KENDALA", servis?.kendala ?: "Overheat & Penggantian Thermal Paste")
                 putExtra("EXTRA_METODE", servis?.metode ?: "Penjemputan Teknisi")
                 putExtra("EXTRA_TANGGAL_DIBUAT", servis?.tanggalDibuat ?: "13 Okt 2026, 09:30 WIB")
-                putExtra("EXTRA_STATUS", servis?.statusServis ?: "Sedang Diperbaiki")
+                putExtra("EXTRA_STATUS", servis?.getDisplayStatus() ?: "Sedang Diperbaiki")
                 putExtra("EXTRA_HASIL_SERVIS", servis?.hasilServis ?: "")
             }
             startActivity(intent)
@@ -140,7 +182,7 @@ class StatusActivity : BaseActivity() {
                 putExtra("EXTRA_KENDALA", servis?.kendala ?: "Bersihkan Debu & Ganti PSU 650W")
                 putExtra("EXTRA_METODE", servis?.metode ?: "Drop In (Antar ke Toko)")
                 putExtra("EXTRA_TANGGAL_DIBUAT", servis?.tanggalDibuat ?: "28 Sep 2026, 10:00 WIB")
-                putExtra("EXTRA_STATUS", servis?.statusServis ?: "Selesai")
+                putExtra("EXTRA_STATUS", servis?.getDisplayStatus() ?: "Selesai")
                 putExtra("EXTRA_HASIL_SERVIS", servis?.hasilServis ?: "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil. Stresstest berjalan stabil tanpa crash.")
             }
             startActivity(intent)

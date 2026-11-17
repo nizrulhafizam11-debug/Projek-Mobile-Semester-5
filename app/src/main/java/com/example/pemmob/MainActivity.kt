@@ -62,15 +62,17 @@ class MainActivity : BaseActivity() {
         // Progress bar
         val progressBar = findViewById<ProgressBar>(R.id.progressBarStatus)
 
-        tvStatusBadge?.text = servis.statusServis
+        val displayStatus = servis.getDisplayStatus()
+        tvStatusBadge?.text = displayStatus
         tvDeviceTitle?.text = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel
         tvKendala?.text = "Keluhan: ${if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan}"
 
-        when (servis.statusServis) {
-            "Tiket Diterima" -> progressBar?.progress = 25
-            "Menunggu Pemeriksaan" -> progressBar?.progress = 50
-            "Sedang Diperbaiki", "Teknisi Menuju", "Teknisi Menuju Lokasi" -> progressBar?.progress = 75
-            "Selesai" -> progressBar?.progress = 100
+        val statusLower = displayStatus.trim().lowercase()
+        when {
+            statusLower.contains("terima") -> progressBar?.progress = 25
+            statusLower.contains("periksa") -> progressBar?.progress = 50
+            statusLower.contains("proses") || statusLower.contains("perbaikan") || statusLower.contains("menuju") -> progressBar?.progress = 75
+            statusLower.contains("selesai") || statusLower.contains("completed") -> progressBar?.progress = 100
             else -> progressBar?.progress = 66
         }
     }

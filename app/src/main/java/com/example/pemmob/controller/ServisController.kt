@@ -41,11 +41,27 @@ class ServisController {
         var lokasiPenjemputan: String = "",
         var alamat: String = "",
         var catatanKurir: String = "",
-        var statusServis: String = "Tiket Diterima",
+        var statusServis: String = "",
+        var status: String = "",
         var tanggalMasuk: Long = 0L,
         var tanggalDibuat: String = "13 Okt 2026, 09:30 WIB",
         var hasilServis: String = ""
-    )
+    ) {
+        // NOTE: Mengambil status servis baik dari field statusServis maupun status agar fleksibel saat diedit manual di Firebase
+        fun getDisplayStatus(): String {
+            return when {
+                statusServis.isNotBlank() -> statusServis
+                status.isNotBlank() -> status
+                else -> "Tiket Diterima"
+            }
+        }
+
+        // NOTE: Mengecek apakah status servis sudah selesai (case-insensitive)
+        fun isSelesai(): Boolean {
+            val s = getDisplayStatus().trim()
+            return s.equals("Selesai", ignoreCase = true) || s.equals("Completed", ignoreCase = true)
+        }
+    }
 
     // NOTE: Menyimpan permohonan servis baru dari pelanggan dengan parameter minimal (kompatibilitas lama)
     fun insertServis(
@@ -323,8 +339,9 @@ class ServisController {
 
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
+                val directChild = snapshot.child(cleanId).getValue(ServisKomputer::class.java)
                 val list = snapshot.children.mapNotNull { it.getValue(ServisKomputer::class.java) }
-                val match = list.firstOrNull {
+                val match = directChild ?: list.firstOrNull {
                     it.idTiket.equals(tiketId, ignoreCase = true) ||
                     it.idServis.equals(cleanId, ignoreCase = true) ||
                     it.idTiket.removePrefix("#").equals(cleanId, ignoreCase = true)
@@ -333,34 +350,38 @@ class ServisController {
                 if (match != null) {
                     onUpdate(match)
                 } else {
-                    // Fallback data simulasi yang sesuai jika query belum tersimpan
-                    val fallback = if (tiketId.contains("0062")) {
-                        ServisKomputer(
-                            idServis = "TC-2024-0062",
-                            idTiket = "#TC-2024-0062",
-                            userId = "U002",
-                            namaPelanggan = "Budi Santoso",
-                            perangkat = "PC Gaming Core i7 RTX 3070",
-                            kendala = "Bersihkan Debu & Ganti PSU 650W",
-                            metode = "Drop In (Antar ke Toko)",
-                            tanggalDibuat = "28 Sep 2026, 10:00 WIB",
-                            statusServis = "Selesai",
-                            hasilServis = "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil. Stresstest berjalan stabil tanpa crash."
-                        )
+                    val firstDb = list.firstOrNull()
+                    if (firstDb != null) {
+                        onUpdate(firstDb)
                     } else {
-                        ServisKomputer(
-                            idServis = "TC-2024-0087",
-                            idTiket = "#TC-2024-0087",
-                            userId = "U002",
-                            namaPelanggan = "Budi Santoso",
-                            perangkat = "Laptop Asus ROG Strix G15",
-                            kendala = "Overheat & Penggantian Thermal Paste",
-                            metode = "Penjemputan Teknisi",
-                            tanggalDibuat = "13 Okt 2026, 09:30 WIB",
-                            statusServis = "Sedang Diperbaiki"
-                        )
+                        val fallback = if (tiketId.contains("0062")) {
+                            ServisKomputer(
+                                idServis = "TC-2024-0062",
+                                idTiket = "#TC-2024-0062",
+                                userId = "U002",
+                                namaPelanggan = "Budi Santoso",
+                                perangkat = "PC Gaming Core i7 RTX 3070",
+                                kendala = "Bersihkan Debu & Ganti PSU 650W",
+                                metode = "Drop In (Antar ke Toko)",
+                                tanggalDibuat = "28 Sep 2026, 10:00 WIB",
+                                statusServis = "Selesai",
+                                hasilServis = "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil. Stresstest berjalan stabil tanpa crash."
+                            )
+                        } else {
+                            ServisKomputer(
+                                idServis = "TC-2024-0087",
+                                idTiket = "#TC-2024-0087",
+                                userId = "U002",
+                                namaPelanggan = "Budi Santoso",
+                                perangkat = "Laptop Asus ROG Strix G15",
+                                kendala = "Overheat & Penggantian Thermal Paste",
+                                metode = "Penjemputan Teknisi",
+                                tanggalDibuat = "13 Okt 2026, 09:30 WIB",
+                                statusServis = "Sedang Diperbaiki"
+                            )
+                        }
+                        onUpdate(fallback)
                     }
-                    onUpdate(fallback)
                 }
             }
 
@@ -384,20 +405,16 @@ class ServisController {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val list = snapshot.children.mapNotNull { it.getValue(ServisKomputer::class.java) }
-                val userServis = list.filter { it.userId == currentUserId }
-                val active = userServis.firstOrNull { it.statusServis != "Selesai" }
-                    ?: userServis.firstOrNull()
-                    ?: ServisKomputer(
-                        idServis = "TC-2024-0087",
-                        idTiket = "#TC-2024-0087",
-                        userId = currentUserId,
-                        namaPelanggan = "Budi Santoso",
-                        perangkat = "Laptop Asus ROG Strix G15",
-                        kendala = "Overheat & Penggantian Thermal Paste",
-                        metode = "Penjemputan Teknisi",
-                        tanggalDibuat = "13 Okt 2026, 09:30 WIB",
-                        statusServis = "Sedang Diperbaiki"
-                    )
+                // Ambil daftar tiket milik user saat ini, jika tidak ada filter userId yang cocok,
+                // gunakan semua data yang ada di database agar pengujian perubahan di Firebase Console langsung tampil
+                val userServis = if (list.any { it.userId.equals(currentUserId, ignoreCase = true) }) {
+                    list.filter { it.userId.equals(currentUserId, ignoreCase = true) }
+                } else {
+                    list
+                }
+
+                // Cari tiket yang masih berjalan (belum berstatus Selesai)
+                val active = userServis.firstOrNull { !it.isSelesai() }
                 onUpdate(active)
             }
 
@@ -421,8 +438,15 @@ class ServisController {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val list = snapshot.children.mapNotNull { it.getValue(ServisKomputer::class.java) }
-                val riwayat = list
-                    .filter { it.userId == currentUserId && it.statusServis.equals("Selesai", ignoreCase = true) }
+                val userServis = if (list.any { it.userId.equals(currentUserId, ignoreCase = true) }) {
+                    list.filter { it.userId.equals(currentUserId, ignoreCase = true) }
+                } else {
+                    list
+                }
+
+                // Ambil semua tiket yang berstatus Selesai
+                val riwayat = userServis
+                    .filter { it.isSelesai() }
                     .sortedByDescending { it.tanggalMasuk }
                 onUpdate(riwayat)
             }
