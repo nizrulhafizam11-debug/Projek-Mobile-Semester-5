@@ -7,7 +7,7 @@ import com.google.firebase.database.FirebaseDatabase
 
 /**
  * Kelas Application utama untuk inisialisasi Firebase, SessionManager,
- * disk persistence, dan seeder data awal yang sinkron dengan seluruh file View.
+ * offline persistence, dan seeder data awal aplikasi.
  */
 class MyApp : Application() {
 
@@ -22,6 +22,8 @@ class MyApp : Application() {
     private val servisController by lazy { ServisController() }
     private val wifiController by lazy { WifiController() }
     private val keluhanController by lazy { KeluhanController() }
+
+
 
     override fun onCreate() {
         super.onCreate()
@@ -44,7 +46,14 @@ class MyApp : Application() {
         runAllSeeders()
     }
 
-    // NOTE: Menjalankan seluruh seeder (Users -> Chat -> Notif -> Produk -> Servis -> WiFi -> Keluhan) secara berurutan
+      /**
+     * Menjalankan seluruh seeder data aplikasi secara berurutan,
+     * mulai dari User, Chat, Notifikasi, Produk, Servis, WiFi, hingga Keluhan.
+     *
+     * @param onFinished Callback ketika proses seeder selesai.
+     * @param onError Callback ketika terjadi kegagalan pada proses seeder tertentu,
+     *                dengan pesan kesalahan sebagai parameter.
+     */
     fun runAllSeeders(
         onFinished: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null
