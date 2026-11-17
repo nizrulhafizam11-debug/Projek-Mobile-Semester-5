@@ -30,9 +30,9 @@ class UserController {
         var password: String = "",
         var role: String = "User",
         var statusAkun: String = "Akun Standar",
-        var paketAktif: String = "Paket Fast (50 Mbps)",
-        var perangkatAktif: String = "Laptop Asus ROG Strix G15",
-        var poinReward: Int = 120,
+        var paketAktif: String = "Tidak ada paket aktif",
+        var perangkatAktif: String = "Tidak ada perangkat aktif",
+        var poinReward: Int = 0,
         var fotoProfil: String = ""
     )
 
@@ -189,6 +189,7 @@ class UserController {
             }
     }
 
+
     /**
      * Mengambil data profil lengkap pengguna berdasarkan ID dari Firebase Realtime Database.
      *
@@ -198,8 +199,8 @@ class UserController {
      * Proses pengambilan data meliputi:
      * - Menentukan ID pengguna berdasarkan parameter atau SessionManager.
      * - Mengambil data pengguna dari Firebase berdasarkan ID.
-     * - Menggunakan data profil default jika data pengguna tidak ditemukan.
-     * - Menggunakan profil default berdasarkan informasi SessionManager jika Firebase gagal diakses.
+     * - Menggunakan nilai "-" jika data profil tidak ditemukan atau kosong.
+     * - Menggunakan data SessionManager sebagai fallback jika Firebase gagal diakses.
      * - Mengembalikan data profil melalui callback onSuccess.
      *
      * @param userId ID pengguna yang ingin diambil. Jika kosong, akan menggunakan ID pengguna aktif atau ID default "U002".
@@ -212,44 +213,52 @@ class UserController {
         onFailure: (Exception) -> Unit
     ) {
         val targetId =
-            if (userId.isNotBlank()) userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+            if (userId.isNotBlank()) userId
+            else if (SessionManager.userId.isNotBlank()) SessionManager.userId
+            else "U002"
 
         database.getReference(NODE_USERS)
             .child(targetId)
             .get()
             .addOnSuccessListener { snap ->
-                val user = snap.getValue(User::class.java) ?: User(
-                    userid = targetId,
-                    namaLengkap = SessionManager.userName.ifBlank { "Budi Santoso" },
-                    nomorHP = SessionManager.userPhone.ifBlank { "0822000002" },
-                    email = SessionManager.userEmail.ifBlank { "user@gmail.com" },
-                    alamat = SessionManager.userAlamat.ifBlank { "Apartemen Sudirman Tower A Lt. 12 No. 1204, Jakarta Selatan" },
-                    role = "User",
-                    statusAkun = "Akun Standar",
-                    paketAktif = "Paket Fast (50 Mbps)",
-                    perangkatAktif = "Laptop Asus ROG Strix G15",
-                    poinReward = 120
-                )
+                val user = snap.getValue(User::class.java)
+
+                if (user == null) {
+                    onSuccess(null)
+                    return@addOnSuccessListener
+                }
+
+                // Tandai data kosong agar mudah dikenali ketika debugging.
+                user.namaLengkap = user.namaLengkap.ifBlank { "-" }
+                user.nomorHP = user.nomorHP.ifBlank { "-" }
+                user.email = user.email.ifBlank { "-" }
+                user.alamat = user.alamat.ifBlank { "-" }
+                user.role = user.role.ifBlank { "-" }
+                user.statusAkun = user.statusAkun.ifBlank { "-" }
+                user.paketAktif = user.paketAktif.ifBlank { "-" }
+                user.perangkatAktif = user.perangkatAktif.ifBlank { "-" }
+
                 onSuccess(user)
             }
-            .addOnFailureListener {
-                // Fallback default akun jika Firebase offline agar ProfilActivity tidak crash
+            .addOnFailureListener { exception ->
+                // Firebase gagal diakses, gunakan data SessionManager tanpa data dummy.
                 onSuccess(
                     User(
                         userid = targetId,
-                        namaLengkap = SessionManager.userName.ifBlank { "Budi Santoso" },
-                        nomorHP = SessionManager.userPhone.ifBlank { "0822000002" },
-                        email = SessionManager.userEmail.ifBlank { "user@gmail.com" },
-                        alamat = SessionManager.userAlamat.ifBlank { "Apartemen Sudirman Tower A Lt. 12 No. 1204, Jakarta Selatan" },
-                        role = "User",
-                        statusAkun = "Akun Standar",
-                        paketAktif = "Paket Fast (50 Mbps)",
-                        perangkatAktif = "Laptop Asus ROG Strix G15",
-                        poinReward = 120
+                        namaLengkap = SessionManager.userName.ifBlank { "-" },
+                        nomorHP = SessionManager.userPhone.ifBlank { "-" },
+                        email = SessionManager.userEmail.ifBlank { "-" },
+                        alamat = SessionManager.userAlamat.ifBlank { "-" },
+                        role = "-",
+                        statusAkun = "-",
+                        paketAktif = "-",
+                        perangkatAktif = "-",
+                        poinReward = 0
                     )
                 )
             }
     }
+
 
     /**
      * Memperbarui informasi profil pengguna pada Firebase Realtime Database.
