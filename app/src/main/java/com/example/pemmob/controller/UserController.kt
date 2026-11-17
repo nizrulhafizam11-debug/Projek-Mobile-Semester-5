@@ -36,7 +36,21 @@ class UserController {
         var fotoProfil: String = ""
     )
 
-    // NOTE: Mendaftarkan akun baru ke database dengan enkripsi SHA-256 dan inisialisasi chat room otomatis jika role pelanggan
+    /**
+     * Mendaftarkan akun pengguna baru ke Firebase Realtime Database.
+     *
+     * Sebelum menyimpan akun, fungsi ini akan:
+     * - Memvalidasi email dan password agar tidak kosong.
+     * - Memeriksa apakah email sudah terdaftar.
+     * - Menghasilkan ID pengguna secara otomatis.
+     * - Mengenkripsi password menggunakan SHA-256.
+     * - Menyimpan data pengguna ke database.
+     * - Menginisialisasi chat room secara otomatis jika role pengguna adalah User atau Pelanggan.
+     *
+     * @param user Data pengguna yang akan didaftarkan.
+     * @param onSuccess Callback yang dipanggil ketika pendaftaran berhasil, dengan ID pengguna sebagai parameter.
+     * @param onFailure Callback yang dipanggil ketika pendaftaran gagal, dengan pesan kesalahan sebagai parameter.
+     */
     fun registerUser(
         user: User,
         onSuccess: (String) -> Unit,
@@ -74,10 +88,19 @@ class UserController {
 
                         userRef.child(userId).setValue(newUser)
                             .addOnSuccessListener {
-                                if (newUser.role.equals("User", ignoreCase = true) || newUser.role.equals("Pelanggan", ignoreCase = true)) {
+                                if (newUser.role.equals(
+                                        "User",
+                                        ignoreCase = true
+                                    ) || newUser.role.equals("Pelanggan", ignoreCase = true)
+                                ) {
                                     val chatController = ChatController()
-                                    val roomId = chatController.generateRoomId(userId, DEFAULT_TEKNISI_ID)
-                                    chatController.createRoomIfNotExists(roomId, userId, DEFAULT_TEKNISI_ID)
+                                    val roomId =
+                                        chatController.generateRoomId(userId, DEFAULT_TEKNISI_ID)
+                                    chatController.createRoomIfNotExists(
+                                        roomId,
+                                        userId,
+                                        DEFAULT_TEKNISI_ID
+                                    )
                                 }
 
                                 onSuccess(userId)
@@ -96,7 +119,22 @@ class UserController {
             }
     }
 
-    // NOTE: Memvalidasi kredensial login pengguna berdasarkan kecocokan email atau nomor HP dan hash password SHA-256
+    /**
+     * Memvalidasi kredensial login pengguna melalui email atau nomor HP.
+     *
+     * Proses validasi dilakukan dengan:
+     * - Memastikan email/nomor HP dan password tidak kosong.
+     * - Menormalisasi email menjadi huruf kecil.
+     * - Mengenkripsi password menggunakan SHA-256.
+     * - Mencocokkan kredensial melalui email terlebih dahulu.
+     * - Jika tidak ditemukan melalui email, pencarian dilanjutkan menggunakan nomor HP.
+     * - Memverifikasi kecocokan password dengan hash SHA-256 atau password lama yang masih tersimpan dalam format teks biasa.
+     *
+     * @param email Email atau nomor HP yang digunakan untuk login.
+     * @param password Password yang dimasukkan oleh pengguna.
+     * @param onSuccess Callback yang dipanggil ketika login berhasil, dengan objek User sebagai parameter.
+     * @param onFailure Callback yang dipanggil ketika login gagal, dengan pesan kesalahan sebagai parameter.
+     */
     fun loginUser(
         email: String,
         password: String,
@@ -151,13 +189,30 @@ class UserController {
             }
     }
 
-    // NOTE: Mengambil data profil lengkap seorang user berdasarkan ID (fallback ke user aktif SessionManager / akun demo U002)
+    /**
+     * Mengambil data profil lengkap pengguna berdasarkan ID dari Firebase Realtime Database.
+     *
+     * Jika ID pengguna tidak diberikan, fungsi akan menggunakan ID dari SessionManager.
+     * Jika sesi pengguna tidak tersedia, ID default "U002" akan digunakan.
+     *
+     * Proses pengambilan data meliputi:
+     * - Menentukan ID pengguna berdasarkan parameter atau SessionManager.
+     * - Mengambil data pengguna dari Firebase berdasarkan ID.
+     * - Menggunakan data profil default jika data pengguna tidak ditemukan.
+     * - Menggunakan profil default berdasarkan informasi SessionManager jika Firebase gagal diakses.
+     * - Mengembalikan data profil melalui callback onSuccess.
+     *
+     * @param userId ID pengguna yang ingin diambil. Jika kosong, akan menggunakan ID pengguna aktif atau ID default "U002".
+     * @param onSuccess Callback yang dipanggil ketika data profil berhasil diperoleh, dengan objek User atau null sebagai parameter.
+     * @param onFailure Callback untuk menangani exception jika terjadi kegagalan.
+     */
     fun getProfile(
         userId: String = "",
         onSuccess: (User?) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
-        val targetId = if (userId.isNotBlank()) userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val targetId =
+            if (userId.isNotBlank()) userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         database.getReference(NODE_USERS)
             .child(targetId)
@@ -196,7 +251,21 @@ class UserController {
             }
     }
 
-    // NOTE: Memperbarui informasi profil pengguna (nama, no HP, alamat, gender, password baru)
+    /**
+     * Memperbarui informasi profil pengguna pada Firebase Realtime Database.
+     *
+     * Sebelum melakukan pembaruan, fungsi akan:
+     * - Memvalidasi UserId agar tidak kosong.
+     * - Menyiapkan data profil yang akan diperbarui, meliputi nama lengkap, nomor HP,
+     *   email, jenis kelamin, alamat, paket aktif, perangkat aktif, dan poin reward.
+     * - Menormalisasi email menjadi huruf kecil dan menghapus spasi di awal maupun akhir.
+     * - Mengenkripsi password menggunakan SHA-256 jika password baru diberikan.
+     * - Memperbarui data pengguna berdasarkan UserId menggunakan updateChildren().
+     *
+     * @param user Objek User yang berisi informasi profil terbaru.
+     * @param onSuccess Callback yang dipanggil ketika pembaruan profil berhasil.
+     * @param onFailure Callback yang dipanggil ketika pembaruan gagal, dengan pesan kesalahan sebagai parameter.
+     */
     fun updateProfile(
         user: User,
         onSuccess: () -> Unit,
@@ -233,7 +302,16 @@ class UserController {
             }
     }
 
-    // NOTE: Mengambil nama lengkap user berdasarkan ID untuk keperluan penamaan di list/item tampilan
+    /**
+     * Mengambil nama lengkap pengguna berdasarkan ID dari Firebase Realtime Database.
+     *
+     * Jika UserId kosong, fungsi akan mengembalikan nilai "Unknown".
+     * Jika data nama tidak ditemukan, UserId akan digunakan sebagai nilai pengganti.
+     *
+     * @param userId ID pengguna yang ingin dicari.
+     * @param onSuccess Callback yang dipanggil ketika nama berhasil diperoleh, dengan nama pengguna sebagai parameter.
+     * @param onFailure Callback yang dipanggil ketika pengambilan data gagal, dengan Exception sebagai parameter.
+     */
     fun getUserName(
         userId: String,
         onSuccess: (String) -> Unit,
@@ -254,12 +332,34 @@ class UserController {
             .addOnFailureListener(onFailure)
     }
 
-    // NOTE: Helper untuk proses logout pengguna dan pembersihan data sesi lokal (dipanggil dari ProfilActivity)
+    /**
+     * Melakukan logout pengguna dengan menghapus data sesi lokal melalui SessionManager.
+     *
+     * Fungsi ini digunakan untuk membersihkan informasi sesi pengguna
+     * agar aplikasi tidak lagi menggunakan data akun yang sebelumnya aktif.
+     *
+     * @param context Context aplikasi yang digunakan untuk mengakses penyimpanan sesi lokal.
+     */
     fun logout(context: Context) {
         SessionManager.clear(context)
     }
 
-    // NOTE: Mengambil seluruh daftar pengguna (berguna bagi Teknisi/Admin untuk memantau data pengguna)
+    /**
+     * Mengambil seluruh data pengguna dari Firebase Realtime Database.
+     *
+     * Proses pengambilan data meliputi:
+     * - Mengakses node pengguna pada database.
+     * - Membaca seluruh data pengguna yang tersedia.
+     * - Mengonversi setiap data menjadi objek User.
+     * - Mengabaikan data yang gagal dikonversi.
+     * - Mengembalikan daftar pengguna melalui callback onSuccess.
+     *
+     * Fungsi ini dapat digunakan oleh Teknisi atau Admin untuk melihat dan memantau
+     * seluruh data pengguna yang terdaftar.
+     *
+     * @param onSuccess Callback yang dipanggil ketika data berhasil diperoleh, dengan daftar User sebagai parameter.
+     * @param onFailure Callback yang dipanggil ketika pengambilan data gagal, dengan Exception sebagai parameter.
+     */
     fun getAllUsers(
         onSuccess: (List<User>) -> Unit,
         onFailure: (Exception) -> Unit
@@ -273,7 +373,25 @@ class UserController {
             .addOnFailureListener(onFailure)
     }
 
-    // NOTE: Mengisi data awal (seeder) pengguna default: Admin (U001), Pelanggan (U002), dan Teknisi (U003)
+    /**
+     * Menginisialisasi data pengguna default (seeder) ke Firebase Realtime Database.
+     *
+     * Seeder akan membuat tiga akun pengguna dengan role berbeda:
+     * - Admin (U001) sebagai administrator utama.
+     * - User (U002) sebagai akun pelanggan default.
+     * - Teknisi (U003) sebagai akun teknisi default.
+     *
+     * Sebelum menyimpan data, fungsi akan:
+     * - Memeriksa apakah node pengguna sudah berisi data.
+     * - Membatalkan proses jika data pengguna sudah tersedia.
+     * - Membuat data akun default beserta informasi profil masing-masing.
+     * - Mengenkripsi seluruh password menggunakan SHA-256.
+     * - Menyimpan seluruh akun ke Firebase menggunakan updateChildren().
+     * - Mengatur counter pengguna menjadi 3 setelah data berhasil disimpan.
+     *
+     * @param onSuccess Callback yang dipanggil ketika seluruh proses seeder berhasil diselesaikan.
+     * @param onFailure Callback yang dipanggil ketika proses seeder gagal, dengan pesan kesalahan sebagai parameter.
+     */
     fun seedUsers(
         onSuccess: () -> Unit,
         onFailure: (String) -> Unit
