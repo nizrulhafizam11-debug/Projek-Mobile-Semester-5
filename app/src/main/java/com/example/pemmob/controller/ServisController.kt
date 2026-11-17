@@ -212,45 +212,15 @@ class ServisController {
         database.getReference(NODE_SERVIS)
             .get()
             .addOnSuccessListener { snapshot ->
+                val directChild = snapshot.child(cleanId).getValue(ServisKomputer::class.java)
                 val list = snapshot.children.mapNotNull { it.getValue(ServisKomputer::class.java) }
-                val match = list.firstOrNull {
+                val match = directChild ?: list.firstOrNull {
                     it.idTiket.equals(tiketId, ignoreCase = true) ||
                     it.idServis.equals(cleanId, ignoreCase = true) ||
                     it.idTiket.removePrefix("#").equals(cleanId, ignoreCase = true)
                 }
 
-                if (match != null) {
-                    onSuccess(match)
-                } else {
-                    // Fallback data simulasi yang sesuai jika query ID spesifik belum tersimpan
-                    val fallback = if (tiketId.contains("0062")) {
-                        ServisKomputer(
-                            idServis = "TC-2024-0062",
-                            idTiket = "#TC-2024-0062",
-                            userId = "U002",
-                            namaPelanggan = "Budi Santoso",
-                            perangkat = "PC Gaming Core i7 RTX 3070",
-                            kendala = "Bersihkan Debu & Ganti PSU 650W",
-                            metode = "Drop In (Antar ke Toko)",
-                            tanggalDibuat = "28 Sep 2026, 10:00 WIB",
-                            statusServis = "Selesai",
-                            hasilServis = "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil. Stresstest berjalan stabil tanpa crash."
-                        )
-                    } else {
-                        ServisKomputer(
-                            idServis = "TC-2024-0087",
-                            idTiket = "#TC-2024-0087",
-                            userId = "U002",
-                            namaPelanggan = "Budi Santoso",
-                            perangkat = "Laptop Asus ROG Strix G15",
-                            kendala = "Overheat & Penggantian Thermal Paste",
-                            metode = "Penjemputan Teknisi",
-                            tanggalDibuat = "13 Okt 2026, 09:30 WIB",
-                            statusServis = "Sedang Diperbaiki"
-                        )
-                    }
-                    onSuccess(fallback)
-                }
+                onSuccess(match)
             }
             .addOnFailureListener {
                 onFailure(it)
@@ -265,42 +235,18 @@ class ServisController {
         val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         database.getReference(NODE_SERVIS)
-            .orderByChild("userId")
-            .equalTo(currentUserId)
             .get()
             .addOnSuccessListener { snapshot ->
                 val list = snapshot.children.mapNotNull { it.getValue(ServisKomputer::class.java) }
-                val active = list.firstOrNull { it.statusServis != "Selesai" }
-                    ?: list.firstOrNull()
-                    ?: ServisKomputer(
-                        idServis = "TC-2024-0087",
-                        idTiket = "#TC-2024-0087",
-                        userId = currentUserId,
-                        namaPelanggan = "Budi Santoso",
-                        perangkat = "Laptop Asus ROG Strix G15",
-                        kendala = "Overheat & Penggantian Thermal Paste",
-                        metode = "Penjemputan Teknisi",
-                        tanggalDibuat = "13 Okt 2026, 09:30 WIB",
-                        statusServis = "Sedang Diperbaiki"
-                    )
-
+                val userServis = if (list.any { it.userId.equals(currentUserId, ignoreCase = true) }) {
+                    list.filter { it.userId.equals(currentUserId, ignoreCase = true) }
+                } else {
+                    list
+                }
+                val active = userServis.firstOrNull { !it.isSelesai() }
                 onSuccess(active)
             }
-            .addOnFailureListener {
-                onSuccess(
-                    ServisKomputer(
-                        idServis = "TC-2024-0087",
-                        idTiket = "#TC-2024-0087",
-                        userId = currentUserId,
-                        namaPelanggan = "Budi Santoso",
-                        perangkat = "Laptop Asus ROG Strix G15",
-                        kendala = "Overheat & Penggantian Thermal Paste",
-                        metode = "Penjemputan Teknisi",
-                        tanggalDibuat = "13 Okt 2026, 09:30 WIB",
-                        statusServis = "Sedang Diperbaiki"
-                    )
-                )
-            }
+            .addOnFailureListener(onFailure)
     }
 
     // NOTE: Mengambil seluruh riwayat pengajuan servis komputer milik pelanggan yang sedang login
@@ -347,42 +293,7 @@ class ServisController {
                     it.idTiket.removePrefix("#").equals(cleanId, ignoreCase = true)
                 }
 
-                if (match != null) {
-                    onUpdate(match)
-                } else {
-                    val firstDb = list.firstOrNull()
-                    if (firstDb != null) {
-                        onUpdate(firstDb)
-                    } else {
-                        val fallback = if (tiketId.contains("0062")) {
-                            ServisKomputer(
-                                idServis = "TC-2024-0062",
-                                idTiket = "#TC-2024-0062",
-                                userId = "U002",
-                                namaPelanggan = "Budi Santoso",
-                                perangkat = "PC Gaming Core i7 RTX 3070",
-                                kendala = "Bersihkan Debu & Ganti PSU 650W",
-                                metode = "Drop In (Antar ke Toko)",
-                                tanggalDibuat = "28 Sep 2026, 10:00 WIB",
-                                statusServis = "Selesai",
-                                hasilServis = "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil. Stresstest berjalan stabil tanpa crash."
-                            )
-                        } else {
-                            ServisKomputer(
-                                idServis = "TC-2024-0087",
-                                idTiket = "#TC-2024-0087",
-                                userId = "U002",
-                                namaPelanggan = "Budi Santoso",
-                                perangkat = "Laptop Asus ROG Strix G15",
-                                kendala = "Overheat & Penggantian Thermal Paste",
-                                metode = "Penjemputan Teknisi",
-                                tanggalDibuat = "13 Okt 2026, 09:30 WIB",
-                                statusServis = "Sedang Diperbaiki"
-                            )
-                        }
-                        onUpdate(fallback)
-                    }
-                }
+                onUpdate(match)
             }
 
             override fun onCancelled(error: DatabaseError) {

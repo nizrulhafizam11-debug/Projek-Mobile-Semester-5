@@ -44,40 +44,65 @@ class TrackerActivity : AppCompatActivity() {
             startActivity(Intent(this, ChatActivity::class.java))
         }
 
-        // Ambil data tiket dari Intent (atau data contoh untuk prototipe jika dibuka langsung)
-        val tiketId = intent.getStringExtra("EXTRA_TIKET_ID") ?: "#TC-2024-0087"
+        // Ambil data tiket dari Intent jika dikirimkan oleh pemanggil
+        val tiketId = intent.getStringExtra("EXTRA_TIKET_ID") ?: ""
         currentTiketId = tiketId
-        val perangkat = intent.getStringExtra("EXTRA_PERANGKAT") ?: "Laptop Asus ROG Strix G15"
-        val kendala = intent.getStringExtra("EXTRA_KENDALA") ?: "Overheat & Penggantian Thermal Paste"
-        val metode = intent.getStringExtra("EXTRA_METODE") ?: "Penjemputan Teknisi"
-        val tanggalDibuat = intent.getStringExtra("EXTRA_TANGGAL_DIBUAT") ?: "13 Okt 2026, 09:30 WIB"
-        val statusTerkini = intent.getStringExtra("EXTRA_STATUS") ?: "Sedang Diperbaiki"
+        val perangkat = intent.getStringExtra("EXTRA_PERANGKAT") ?: ""
+        val kendala = intent.getStringExtra("EXTRA_KENDALA") ?: ""
+        val metode = intent.getStringExtra("EXTRA_METODE") ?: ""
+        val tanggalDibuat = intent.getStringExtra("EXTRA_TANGGAL_DIBUAT") ?: ""
+        val statusTerkini = intent.getStringExtra("EXTRA_STATUS") ?: ""
         val hasilServis = intent.getStringExtra("EXTRA_HASIL_SERVIS")
 
-        // Bind data awal dari intent (agar tampilan langsung terisi sebelum respons database)
-        bindTiketData(tiketId, perangkat, kendala, metode, tanggalDibuat, statusTerkini, hasilServis)
+        if (tiketId.isNotEmpty()) {
+            bindTiketData(tiketId, perangkat, kendala, metode, tanggalDibuat, statusTerkini, hasilServis)
+        }
 
         // NOTE: Mengambil dan memantau pembaruan status pengerjaan tiket servis secara realtime dari database Firebase
-        servisController.getServisByTiketIdRealtime(
-            tiketId = tiketId,
-            onUpdate = { servis ->
-                if (servis != null) {
-                    val statusToUse = servis.getDisplayStatus()
-                    bindTiketData(
-                        id = servis.idTiket,
-                        perangkat = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel,
-                        kendala = if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan,
-                        metode = servis.metode,
-                        tanggal = servis.tanggalDibuat,
-                        status = statusToUse,
-                        hasil = servis.hasilServis
-                    )
+        if (tiketId.isNotEmpty()) {
+            servisController.getServisByTiketIdRealtime(
+                tiketId = tiketId,
+                onUpdate = { servis ->
+                    if (servis != null) {
+                        val statusToUse = servis.getDisplayStatus()
+                        bindTiketData(
+                            id = servis.idTiket,
+                            perangkat = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel,
+                            kendala = if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan,
+                            metode = servis.metode,
+                            tanggal = servis.tanggalDibuat,
+                            status = statusToUse,
+                            hasil = servis.hasilServis
+                        )
+                    }
+                },
+                onError = { error ->
+                    Log.e("TrackerActivity", "Gagal memuat status tiket realtime: ${error.message}")
                 }
-            },
-            onError = { error ->
-                Log.e("TrackerActivity", "Gagal memuat status tiket realtime: ${error.message}")
-            }
-        )
+            )
+        } else {
+            // Jika Tracker dibuka tanpa tiket spesifik, ambil pesanan aktif dari database
+            servisController.getServisAktifRealtime(
+                onUpdate = { servis ->
+                    if (servis != null) {
+                        currentTiketId = servis.idTiket
+                        val statusToUse = servis.getDisplayStatus()
+                        bindTiketData(
+                            id = servis.idTiket,
+                            perangkat = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel,
+                            kendala = if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan,
+                            metode = servis.metode,
+                            tanggal = servis.tanggalDibuat,
+                            status = statusToUse,
+                            hasil = servis.hasilServis
+                        )
+                    }
+                },
+                onError = { error ->
+                    Log.e("TrackerActivity", "Gagal memuat tiket aktif: ${error.message}")
+                }
+            )
+        }
     }
 
     // NOTE: Memperbarui elemen teks antarmuka dan timeline dengan data tiket servis terbaru

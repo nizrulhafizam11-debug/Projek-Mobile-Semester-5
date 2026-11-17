@@ -147,16 +147,20 @@ class StatusActivity : BaseActivity() {
         // Active Order Actions -> Buka Tracker status tiket aktif dari database
         val openActiveTracker = {
             val servis = activeServis
-            val intent = Intent(this, TrackerActivity::class.java).apply {
-                putExtra("EXTRA_TIKET_ID", servis?.idTiket ?: "#TC-2024-0087")
-                putExtra("EXTRA_PERANGKAT", servis?.perangkat ?: "Laptop Asus ROG Strix G15")
-                putExtra("EXTRA_KENDALA", servis?.kendala ?: "Overheat & Penggantian Thermal Paste")
-                putExtra("EXTRA_METODE", servis?.metode ?: "Penjemputan Teknisi")
-                putExtra("EXTRA_TANGGAL_DIBUAT", servis?.tanggalDibuat ?: "13 Okt 2026, 09:30 WIB")
-                putExtra("EXTRA_STATUS", servis?.getDisplayStatus() ?: "Sedang Diperbaiki")
-                putExtra("EXTRA_HASIL_SERVIS", servis?.hasilServis ?: "")
+            if (servis != null) {
+                val intent = Intent(this, TrackerActivity::class.java).apply {
+                    putExtra("EXTRA_TIKET_ID", servis.idTiket)
+                    putExtra("EXTRA_PERANGKAT", if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel)
+                    putExtra("EXTRA_KENDALA", if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan)
+                    putExtra("EXTRA_METODE", servis.metode)
+                    putExtra("EXTRA_TANGGAL_DIBUAT", servis.tanggalDibuat)
+                    putExtra("EXTRA_STATUS", servis.getDisplayStatus())
+                    putExtra("EXTRA_HASIL_SERVIS", servis.hasilServis)
+                }
+                startActivity(intent)
+            } else {
+                showToast("Tidak ada pesanan aktif saat ini")
             }
-            startActivity(intent)
         }
 
         findViewById<MaterialCardView>(R.id.cardActive1)?.setOnClickListener { openActiveTracker() }
@@ -176,16 +180,20 @@ class StatusActivity : BaseActivity() {
         // Ketika riwayat Service Komputer ditekan, buka Tracker sesuai data tiket riwayat dari database
         findViewById<MaterialCardView>(R.id.cardHistory2)?.setOnClickListener {
             val servis = historyServis
-            val intent = Intent(this, TrackerActivity::class.java).apply {
-                putExtra("EXTRA_TIKET_ID", servis?.idTiket ?: "#TC-2024-0062")
-                putExtra("EXTRA_PERANGKAT", servis?.perangkat ?: "PC Gaming Core i7 RTX 3070")
-                putExtra("EXTRA_KENDALA", servis?.kendala ?: "Bersihkan Debu & Ganti PSU 650W")
-                putExtra("EXTRA_METODE", servis?.metode ?: "Drop In (Antar ke Toko)")
-                putExtra("EXTRA_TANGGAL_DIBUAT", servis?.tanggalDibuat ?: "28 Sep 2026, 10:00 WIB")
-                putExtra("EXTRA_STATUS", servis?.getDisplayStatus() ?: "Selesai")
-                putExtra("EXTRA_HASIL_SERVIS", servis?.hasilServis ?: "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil. Stresstest berjalan stabil tanpa crash.")
+            if (servis != null) {
+                val intent = Intent(this, TrackerActivity::class.java).apply {
+                    putExtra("EXTRA_TIKET_ID", servis.idTiket)
+                    putExtra("EXTRA_PERANGKAT", if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel)
+                    putExtra("EXTRA_KENDALA", if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan)
+                    putExtra("EXTRA_METODE", servis.metode)
+                    putExtra("EXTRA_TANGGAL_DIBUAT", servis.tanggalDibuat)
+                    putExtra("EXTRA_STATUS", servis.getDisplayStatus())
+                    putExtra("EXTRA_HASIL_SERVIS", servis.hasilServis)
+                }
+                startActivity(intent)
+            } else {
+                showToast("Belum ada riwayat servis komputer")
             }
-            startActivity(intent)
         }
 
         findViewById<MaterialCardView>(R.id.cardHistory3)?.setOnClickListener {
