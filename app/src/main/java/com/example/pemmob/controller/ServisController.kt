@@ -97,7 +97,7 @@ class ServisController {
             onSuccess = { idGen ->
                 val idTiketFormatted = "#$idGen"
                 val now = System.currentTimeMillis()
-                val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm 'WIB'", Locale("id", "ID"))
+                val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm 'WIB'", Locale.forLanguageTag("id-ID"))
                 val formattedDate = dateFormat.format(Date(now))
 
                 val data = ServisKomputer(

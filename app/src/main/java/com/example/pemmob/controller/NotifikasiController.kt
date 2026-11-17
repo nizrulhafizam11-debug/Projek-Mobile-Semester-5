@@ -50,7 +50,7 @@ class NotifikasiController {
             digits = 3,
             onSuccess = { notifId ->
                 val now = if (notifikasi.timestamp == 0L) System.currentTimeMillis() else notifikasi.timestamp
-                val timeFormat = SimpleDateFormat("HH:mm 'WIB'", Locale("id", "ID"))
+                val timeFormat = SimpleDateFormat("HH:mm 'WIB'", Locale.forLanguageTag("id-ID"))
                 val formattedTime = if (notifikasi.waktuFormat.isNotBlank()) notifikasi.waktuFormat else timeFormat.format(Date(now))
 
                 val data = notifikasi.copy(
