@@ -2,21 +2,98 @@ package com.example.pemmob
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import com.example.pemmob.controller.ServisController
+import com.example.pemmob.controller.SessionManager
 import com.google.android.material.card.MaterialCardView
 
 class StatusActivity : BaseActivity() {
 
     override fun activeNavTab() = 1
 
+    private val servisController = ServisController()
+    private var activeServis: ServisController.ServisKomputer? = null
+    private var historyServis: ServisController.ServisKomputer? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_status)
         setupBaseUI(R.id.rootCoordinator)
         setupClickListeners()
+        loadStatusData()
+    }
+
+    // NOTE: Mengambil data status servis aktif dan riwayat perbaikan secara realtime dari Firebase melalui ServisController
+    private fun loadStatusData() {
+        servisController.getServisAktifRealtime(
+            onUpdate = { servis ->
+                if (servis != null) {
+                    activeServis = servis
+                    bindActiveOrder(servis)
+                }
+            },
+            onError = { error ->
+                // Jika offline atau error, data default mockup tetap tampil aman
+            }
+        )
+
+        servisController.getRiwayatServisRealtime(
+            onUpdate = { list ->
+                val selesai = list.firstOrNull()
+                if (selesai != null) {
+                    historyServis = selesai
+                    bindHistoryOrder(selesai)
+                }
+            },
+            onError = { error ->
+                // Jika offline, data mockup tetap tampil aman
+            }
+        )
+    }
+
+    // NOTE: Menampilkan data tiket aktif ke dalam komponen kartu pesanan aktif (cardActive1)
+    private fun bindActiveOrder(servis: ServisController.ServisKomputer) {
+        val cardActive = findViewById<MaterialCardView>(R.id.cardActive1) ?: return
+        val rootContainer = cardActive.getChildAt(0) as? ViewGroup ?: return
+
+        // Row 0: ID Tiket & Status Badge
+        val rowHeader = rootContainer.getChildAt(0) as? ViewGroup
+        val tvTiketId = rowHeader?.getChildAt(0) as? TextView
+        val tvBadge = rowHeader?.getChildAt(1) as? TextView
+
+        // Row 1: Informasi Perangkat & Kendala
+        val rowDevice = rootContainer.getChildAt(1) as? ViewGroup
+        val textContainer = rowDevice?.getChildAt(1) as? ViewGroup
+        val tvPerangkat = textContainer?.getChildAt(0) as? TextView
+        val tvKendala = textContainer?.getChildAt(1) as? TextView
+
+        tvTiketId?.text = servis.idTiket
+        tvBadge?.text = servis.statusServis
+        tvPerangkat?.text = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel
+        tvKendala?.text = if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan
+    }
+
+    // NOTE: Menampilkan data riwayat perbaikan selesai ke dalam kartu riwayat (cardHistory2)
+    private fun bindHistoryOrder(servis: ServisController.ServisKomputer) {
+        val cardHistory = findViewById<MaterialCardView>(R.id.cardHistory2) ?: return
+        val rootContainer = cardHistory.getChildAt(0) as? ViewGroup ?: return
+        val textContainer = rootContainer.getChildAt(1) as? ViewGroup ?: return
+
+        val tvTitle = textContainer.getChildAt(0) as? TextView
+        val tvPerangkat = textContainer.getChildAt(1) as? TextView
+        val rowDate = textContainer.getChildAt(2) as? ViewGroup
+        val tvDate = rowDate?.getChildAt(1) as? TextView
+        val tvBadge = rootContainer.getChildAt(2) as? TextView
+
+        tvTitle?.text = "Service Komputer — ${servis.idTiket}"
+        tvPerangkat?.text = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel
+        tvDate?.text = "${servis.tanggalDibuat} • ${servis.kendala}"
+        tvBadge?.text = servis.statusServis
     }
 
     private fun setupClickListeners() {
@@ -25,15 +102,17 @@ class StatusActivity : BaseActivity() {
             showToast("Notifikasi dibuka")
         }
 
-        // Active Order Actions -> Buka Tracker status tiket aktif (#TC-2024-0087)
+        // Active Order Actions -> Buka Tracker status tiket aktif dari database
         val openActiveTracker = {
+            val servis = activeServis
             val intent = Intent(this, TrackerActivity::class.java).apply {
-                putExtra("EXTRA_TIKET_ID", "#TC-2024-0087")
-                putExtra("EXTRA_PERANGKAT", "Laptop Asus ROG Strix G15")
-                putExtra("EXTRA_KENDALA", "Overheat & Penggantian Thermal Paste")
-                putExtra("EXTRA_METODE", "Penjemputan Teknisi")
-                putExtra("EXTRA_TANGGAL_DIBUAT", "13 Okt 2026, 09:30 WIB")
-                putExtra("EXTRA_STATUS", "Sedang Diperbaiki")
+                putExtra("EXTRA_TIKET_ID", servis?.idTiket ?: "#TC-2024-0087")
+                putExtra("EXTRA_PERANGKAT", servis?.perangkat ?: "Laptop Asus ROG Strix G15")
+                putExtra("EXTRA_KENDALA", servis?.kendala ?: "Overheat & Penggantian Thermal Paste")
+                putExtra("EXTRA_METODE", servis?.metode ?: "Penjemputan Teknisi")
+                putExtra("EXTRA_TANGGAL_DIBUAT", servis?.tanggalDibuat ?: "13 Okt 2026, 09:30 WIB")
+                putExtra("EXTRA_STATUS", servis?.statusServis ?: "Sedang Diperbaiki")
+                putExtra("EXTRA_HASIL_SERVIS", servis?.hasilServis ?: "")
             }
             startActivity(intent)
         }
@@ -52,16 +131,17 @@ class StatusActivity : BaseActivity() {
             showToast("Detail: Instalasi WiFi Baru — 04 Okt 2026 (Selesai)")
         }
 
-        // Ketika riwayat Service Komputer ditekan, buka Tracker sesuai ID tiket yang sudah selesai
+        // Ketika riwayat Service Komputer ditekan, buka Tracker sesuai data tiket riwayat dari database
         findViewById<MaterialCardView>(R.id.cardHistory2)?.setOnClickListener {
+            val servis = historyServis
             val intent = Intent(this, TrackerActivity::class.java).apply {
-                putExtra("EXTRA_TIKET_ID", "#TC-2024-0062")
-                putExtra("EXTRA_PERANGKAT", "PC Gaming Core i7 RTX 3070")
-                putExtra("EXTRA_KENDALA", "Bersihkan Debu & Ganti PSU 650W")
-                putExtra("EXTRA_METODE", "Drop In (Antar ke Toko)")
-                putExtra("EXTRA_TANGGAL_DIBUAT", "28 Sep 2026, 10:00 WIB")
-                putExtra("EXTRA_STATUS", "Selesai")
-                putExtra("EXTRA_HASIL_SERVIS", "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil. Stresstest berjalan stabil tanpa crash.")
+                putExtra("EXTRA_TIKET_ID", servis?.idTiket ?: "#TC-2024-0062")
+                putExtra("EXTRA_PERANGKAT", servis?.perangkat ?: "PC Gaming Core i7 RTX 3070")
+                putExtra("EXTRA_KENDALA", servis?.kendala ?: "Bersihkan Debu & Ganti PSU 650W")
+                putExtra("EXTRA_METODE", servis?.metode ?: "Drop In (Antar ke Toko)")
+                putExtra("EXTRA_TANGGAL_DIBUAT", servis?.tanggalDibuat ?: "28 Sep 2026, 10:00 WIB")
+                putExtra("EXTRA_STATUS", servis?.statusServis ?: "Selesai")
+                putExtra("EXTRA_HASIL_SERVIS", servis?.hasilServis ?: "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil. Stresstest berjalan stabil tanpa crash.")
             }
             startActivity(intent)
         }
@@ -69,6 +149,13 @@ class StatusActivity : BaseActivity() {
         findViewById<MaterialCardView>(R.id.cardHistory3)?.setOnClickListener {
             showToast("Detail: Perpanjangan WiFi 30 Hari — 15 Sep 2026 (Diproses)")
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        servisController.removeListener("servis_aktif_$currentUserId")
+        servisController.removeListener("servis_riwayat_$currentUserId")
     }
 
     private fun showToast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()

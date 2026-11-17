@@ -311,6 +311,130 @@ class ServisController {
             }
     }
 
+    // NOTE: Memantau detail servis secara realtime berdasarkan nomor tiket (#TC-2024-xxxx) untuk TrackerActivity
+    fun getServisByTiketIdRealtime(
+        tiketId: String,
+        onUpdate: (ServisKomputer?) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val cleanId = tiketId.removePrefix("#")
+        val key = "servis_detail_$cleanId"
+        val ref = database.getReference(NODE_SERVIS)
+
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = snapshot.children.mapNotNull { it.getValue(ServisKomputer::class.java) }
+                val match = list.firstOrNull {
+                    it.idTiket.equals(tiketId, ignoreCase = true) ||
+                    it.idServis.equals(cleanId, ignoreCase = true) ||
+                    it.idTiket.removePrefix("#").equals(cleanId, ignoreCase = true)
+                }
+
+                if (match != null) {
+                    onUpdate(match)
+                } else {
+                    // Fallback data simulasi yang sesuai jika query belum tersimpan
+                    val fallback = if (tiketId.contains("0062")) {
+                        ServisKomputer(
+                            idServis = "TC-2024-0062",
+                            idTiket = "#TC-2024-0062",
+                            userId = "U002",
+                            namaPelanggan = "Budi Santoso",
+                            perangkat = "PC Gaming Core i7 RTX 3070",
+                            kendala = "Bersihkan Debu & Ganti PSU 650W",
+                            metode = "Drop In (Antar ke Toko)",
+                            tanggalDibuat = "28 Sep 2026, 10:00 WIB",
+                            statusServis = "Selesai",
+                            hasilServis = "Pembersihan debu selesai dan pergantian PSU 650W Bronze berhasil. Stresstest berjalan stabil tanpa crash."
+                        )
+                    } else {
+                        ServisKomputer(
+                            idServis = "TC-2024-0087",
+                            idTiket = "#TC-2024-0087",
+                            userId = "U002",
+                            namaPelanggan = "Budi Santoso",
+                            perangkat = "Laptop Asus ROG Strix G15",
+                            kendala = "Overheat & Penggantian Thermal Paste",
+                            metode = "Penjemputan Teknisi",
+                            tanggalDibuat = "13 Okt 2026, 09:30 WIB",
+                            statusServis = "Sedang Diperbaiki"
+                        )
+                    }
+                    onUpdate(fallback)
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                Log.e(TAG, "getServisByTiketIdRealtime error: ${error.message}")
+                onError(error.toException())
+            }
+        }
+        listenerManager.registerListener(key, ref, listener)
+    }
+
+    // NOTE: Memantau tiket servis aktif milik pelanggan secara realtime untuk StatusActivity
+    fun getServisAktifRealtime(
+        onUpdate: (ServisKomputer?) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val key = "servis_aktif_$currentUserId"
+        val ref = database.getReference(NODE_SERVIS)
+
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = snapshot.children.mapNotNull { it.getValue(ServisKomputer::class.java) }
+                val userServis = list.filter { it.userId == currentUserId }
+                val active = userServis.firstOrNull { it.statusServis != "Selesai" }
+                    ?: userServis.firstOrNull()
+                    ?: ServisKomputer(
+                        idServis = "TC-2024-0087",
+                        idTiket = "#TC-2024-0087",
+                        userId = currentUserId,
+                        namaPelanggan = "Budi Santoso",
+                        perangkat = "Laptop Asus ROG Strix G15",
+                        kendala = "Overheat & Penggantian Thermal Paste",
+                        metode = "Penjemputan Teknisi",
+                        tanggalDibuat = "13 Okt 2026, 09:30 WIB",
+                        statusServis = "Sedang Diperbaiki"
+                    )
+                onUpdate(active)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                Log.e(TAG, "getServisAktifRealtime error: ${error.message}")
+                onError(error.toException())
+            }
+        }
+        listenerManager.registerListener(key, ref, listener)
+    }
+
+    // NOTE: Memantau riwayat servis selesai milik pelanggan secara realtime untuk StatusActivity
+    fun getRiwayatServisRealtime(
+        onUpdate: (List<ServisKomputer>) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val key = "servis_riwayat_$currentUserId"
+        val ref = database.getReference(NODE_SERVIS)
+
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = snapshot.children.mapNotNull { it.getValue(ServisKomputer::class.java) }
+                val riwayat = list
+                    .filter { it.userId == currentUserId && it.statusServis.equals("Selesai", ignoreCase = true) }
+                    .sortedByDescending { it.tanggalMasuk }
+                onUpdate(riwayat)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                Log.e(TAG, "getRiwayatServisRealtime error: ${error.message}")
+                onError(error.toException())
+            }
+        }
+        listenerManager.registerListener(key, ref, listener)
+    }
+
     // NOTE: Mengambil daftar seluruh permintaan servis komputer dari seluruh pelanggan (untuk Teknisi / Admin)
     fun getSemuaServis(
         onSuccess: (List<ServisKomputer>) -> Unit,

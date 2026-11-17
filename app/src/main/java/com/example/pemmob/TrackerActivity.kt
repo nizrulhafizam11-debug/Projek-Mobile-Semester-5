@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -12,10 +13,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.pemmob.controller.ServisController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 
 class TrackerActivity : AppCompatActivity() {
+
+    private val servisController = ServisController()
+    private var currentTiketId: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,6 +46,7 @@ class TrackerActivity : AppCompatActivity() {
 
         // Ambil data tiket dari Intent (atau data contoh untuk prototipe jika dibuka langsung)
         val tiketId = intent.getStringExtra("EXTRA_TIKET_ID") ?: "#TC-2024-0087"
+        currentTiketId = tiketId
         val perangkat = intent.getStringExtra("EXTRA_PERANGKAT") ?: "Laptop Asus ROG Strix G15"
         val kendala = intent.getStringExtra("EXTRA_KENDALA") ?: "Overheat & Penggantian Thermal Paste"
         val metode = intent.getStringExtra("EXTRA_METODE") ?: "Penjemputan Teknisi"
@@ -48,16 +54,50 @@ class TrackerActivity : AppCompatActivity() {
         val statusTerkini = intent.getStringExtra("EXTRA_STATUS") ?: "Sedang Diperbaiki"
         val hasilServis = intent.getStringExtra("EXTRA_HASIL_SERVIS")
 
-        // Bind data header & ringkasan
-        findViewById<TextView>(R.id.tvHeaderTiketId)?.text = tiketId
+        // Bind data awal dari intent (agar tampilan langsung terisi sebelum respons database)
+        bindTiketData(tiketId, perangkat, kendala, metode, tanggalDibuat, statusTerkini, hasilServis)
+
+        // NOTE: Mengambil dan memantau pembaruan status pengerjaan tiket servis secara realtime dari database Firebase
+        servisController.getServisByTiketIdRealtime(
+            tiketId = tiketId,
+            onUpdate = { servis ->
+                if (servis != null) {
+                    bindTiketData(
+                        id = servis.idTiket,
+                        perangkat = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel,
+                        kendala = if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan,
+                        metode = servis.metode,
+                        tanggal = servis.tanggalDibuat,
+                        status = servis.statusServis,
+                        hasil = servis.hasilServis
+                    )
+                }
+            },
+            onError = { error ->
+                Log.e("TrackerActivity", "Gagal memuat status tiket realtime: ${error.message}")
+            }
+        )
+    }
+
+    // NOTE: Memperbarui elemen teks antarmuka dan timeline dengan data tiket servis terbaru
+    private fun bindTiketData(
+        id: String,
+        perangkat: String,
+        kendala: String,
+        metode: String,
+        tanggal: String,
+        status: String,
+        hasil: String?
+    ) {
+        findViewById<TextView>(R.id.tvHeaderTiketId)?.text = id
         findViewById<TextView>(R.id.tvHeaderPerangkat)?.text = perangkat
-        findViewById<TextView>(R.id.tvRingkasanTiketId)?.text = tiketId
+        findViewById<TextView>(R.id.tvRingkasanTiketId)?.text = id
         findViewById<TextView>(R.id.tvRingkasanPerangkat)?.text = perangkat
         findViewById<TextView>(R.id.tvRingkasanKendala)?.text = kendala
         findViewById<TextView>(R.id.tvRingkasanMetode)?.text = metode
-        findViewById<TextView>(R.id.tvRingkasanTanggal)?.text = tanggalDibuat
+        findViewById<TextView>(R.id.tvRingkasanTanggal)?.text = tanggal
 
-        setupTimeline(statusTerkini, hasilServis)
+        setupTimeline(status, hasil)
     }
 
     /**
@@ -155,7 +195,7 @@ class TrackerActivity : AppCompatActivity() {
                 icon4?.imageTintList = ColorStateList.valueOf(textMuted)
                 tvTitle4?.setTextColor(textMuted)
             }
-            "Sedang Diperbaiki" -> {
+            "Sedang Diperbaiki", "Teknisi Menuju", "Teknisi Menuju Lokasi", "Dalam Perbaikan" -> {
                 // Step 1: Done (Green)
                 circle1?.backgroundTintList = ColorStateList.valueOf(colorSuccess)
                 icon1?.setImageResource(R.drawable.ic_check)
@@ -220,6 +260,20 @@ class TrackerActivity : AppCompatActivity() {
                     tvHasilDetail?.text = hasilServis
                 }
             }
+            else -> {
+                // Fallback default
+                circle1?.backgroundTintList = ColorStateList.valueOf(colorPrimary)
+                icon1?.setImageResource(R.drawable.ic_clipboard_check)
+                icon1?.imageTintList = ColorStateList.valueOf(Color.WHITE)
+                line1?.backgroundTintList = ColorStateList.valueOf(colorNeutral)
+                tvTitle1?.setTextColor(colorPrimary)
+            }
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        val cleanId = currentTiketId.removePrefix("#")
+        servisController.removeListener("servis_detail_$cleanId")
     }
 }
