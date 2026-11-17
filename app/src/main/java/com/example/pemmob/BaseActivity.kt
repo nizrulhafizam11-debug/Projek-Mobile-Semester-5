@@ -64,7 +64,7 @@ abstract class BaseActivity : AppCompatActivity() {
         }
         navChat.setOnClickListener {
             if (activeNavTab() != 2) {
-                startActivity(Intent(this, ChatActivity::class.java))
+                startActivity(Intent(this, DaftarChatActivity::class.java))
                 overridePendingTransition(0, 0)
                 finish()
             }

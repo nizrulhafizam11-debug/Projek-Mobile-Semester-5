@@ -60,6 +60,7 @@ class ServisController {
      * @property tanggalDibuat Tanggal pengajuan servis dalam format teks.
      * @property hasilServis Keterangan hasil pengerjaan atau perbaikan perangkat.
      */
+    @IgnoreExtraProperties
     data class ServisKomputer(
         var idServis: String = "",
         var idTiket: String = "#TC-2024-0087",

@@ -58,74 +58,92 @@ class MyApp : Application() {
         onFinished: (() -> Unit)? = null,
         onError: ((String) -> Unit)? = null
     ) {
+        val continueToKeluhan = {
+            keluhanController.seedKeluhan(
+                onSuccess = {
+                    Log.d(TAG, "Semua seeder database berhasil dijalankan!")
+                    onFinished?.invoke()
+                },
+                onFailure = { err ->
+                    Log.w(TAG, "Seeder Keluhan: $err")
+                    onFinished?.invoke()
+                }
+            )
+        }
+
+        val continueToWifi = {
+            wifiController.seedWifiOrders(
+                onSuccess = {
+                    Log.d(TAG, "Seeder Order WiFi & Tagihan berhasil")
+                    continueToKeluhan()
+                },
+                onFailure = { err ->
+                    Log.w(TAG, "Seeder WiFi: $err")
+                    continueToKeluhan()
+                }
+            )
+        }
+
+        val continueToServis = {
+            servisController.seedServis(
+                onSuccess = {
+                    Log.d(TAG, "Seeder Servis Komputer berhasil")
+                    continueToWifi()
+                },
+                onFailure = { err ->
+                    Log.w(TAG, "Seeder Servis: $err")
+                    continueToWifi()
+                }
+            )
+        }
+
+        val continueToProduk = {
+            perlengkapanController.seedProduk(
+                onSuccess = {
+                    Log.d(TAG, "Seeder Produk berhasil")
+                    continueToServis()
+                },
+                onFailure = { err ->
+                    Log.w(TAG, "Seeder Produk: $err")
+                    continueToServis()
+                }
+            )
+        }
+
+        val continueToNotifikasi = {
+            notifikasiController.seedNotifikasi(
+                onSuccess = {
+                    Log.d(TAG, "Seeder Notifikasi berhasil")
+                    continueToProduk()
+                },
+                onFailure = { err ->
+                    Log.w(TAG, "Seeder Notifikasi: $err")
+                    continueToProduk()
+                }
+            )
+        }
+
+        val continueToChat = {
+            chatController.seedChatRooms(
+                onSuccess = {
+                    Log.d(TAG, "Seeder ChatRooms berhasil")
+                    continueToNotifikasi()
+                },
+                onFailure = { err ->
+                    Log.w(TAG, "Seeder ChatRooms: $err")
+                    continueToNotifikasi()
+                }
+            )
+        }
+
         userController.seedUsers(
             onSuccess = {
                 Log.d(TAG, "Seeder User berhasil")
-
-                chatController.seedChatRooms(
-                    onSuccess = {
-                        Log.d(TAG, "Seeder ChatRooms berhasil")
-
-                        notifikasiController.seedNotifikasi(
-                            onSuccess = {
-                                Log.d(TAG, "Seeder Notifikasi berhasil")
-
-                                perlengkapanController.seedProduk(
-                                    onSuccess = {
-                                        Log.d(TAG, "Seeder Produk berhasil")
-
-                                        servisController.seedServis(
-                                            onSuccess = {
-                                                Log.d(TAG, "Seeder Servis Komputer berhasil")
-
-                                                wifiController.seedWifiOrders(
-                                                    onSuccess = {
-                                                        Log.d(TAG, "Seeder Order WiFi & Tagihan berhasil")
-
-                                                        keluhanController.seedKeluhan(
-                                                            onSuccess = {
-                                                                Log.d(TAG, "Semua seeder database berhasil dijalankan!")
-                                                                onFinished?.invoke()
-                                                            },
-                                                            onFailure = { err ->
-                                                                Log.w(TAG, "Seeder Keluhan: $err")
-                                                                onFinished?.invoke()
-                                                            }
-                                                        )
-                                                    },
-                                                    onFailure = { err ->
-                                                        Log.w(TAG, "Seeder WiFi: $err")
-                                                        onFinished?.invoke()
-                                                    }
-                                                )
-                                            },
-                                            onFailure = { err ->
-                                                Log.w(TAG, "Seeder Servis: $err")
-                                                onFinished?.invoke()
-                                            }
-                                        )
-                                    },
-                                    onFailure = { err ->
-                                        Log.w(TAG, "Seeder Produk: $err")
-                                        onError?.invoke(err)
-                                    }
-                                )
-                            },
-                            onFailure = { err ->
-                                Log.w(TAG, "Seeder Notifikasi: $err")
-                                onError?.invoke(err)
-                            }
-                        )
-                    },
-                    onFailure = { err ->
-                        Log.w(TAG, "Seeder ChatRooms: $err")
-                        onError?.invoke(err)
-                    }
-                )
+                continueToChat()
             },
             onFailure = { err ->
                 Log.w(TAG, "Seeder User: $err")
-                onError?.invoke(err)
+                continueToChat()
             }
         )
     }

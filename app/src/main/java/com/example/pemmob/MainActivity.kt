@@ -101,15 +101,16 @@ class MainActivity : BaseActivity() {
             showToast("Filter pencarian")
         }
 
-        // Promo Banner
-        findViewById<LinearLayout>(R.id.btnOrderPromo)?.setOnClickListener {
-            showToast("Pesan Sekarang: Promo Spesial Servis Komputer")
-        }
-
-        // Layanan 4 Cards
-        findViewById<MaterialCardView>(R.id.cardServiceKomputer)?.setOnClickListener {
+        // Promo Banner & Service Komputer
+        val openService = {
             startActivity(Intent(this, ServiceKomputerActivity::class.java))
         }
+        findViewById<LinearLayout>(R.id.btnOrderPromo)?.setOnClickListener { openService() }
+
+        // Layanan 4 Cards
+        val cardService = findViewById<MaterialCardView>(R.id.cardServiceKomputer)
+        cardService?.setOnClickListener { openService() }
+        cardService?.getChildAt(0)?.setOnClickListener { openService() }
         findViewById<MaterialCardView>(R.id.cardWifiInternet)?.setOnClickListener {
             startActivity(Intent(this, InternetWifiActivity::class.java))
         }
@@ -146,7 +147,12 @@ class MainActivity : BaseActivity() {
             }
         }
         findViewById<FrameLayout>(R.id.btnCallTeknisi)?.setOnClickListener {
-            startActivity(Intent(this, ChatActivity::class.java))
+            val intent = Intent(this, ChatActivity::class.java).apply {
+                putExtra("EXTRA_TITLE", "Andi Teknisi")
+                putExtra("EXTRA_SUBTITLE", "Online · Menuju lokasi Anda")
+                putExtra("EXTRA_IS_ONLINE", true)
+            }
+            startActivity(intent)
             overridePendingTransition(0, 0)
             finish()
         }

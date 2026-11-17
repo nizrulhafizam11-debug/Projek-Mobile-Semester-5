@@ -24,6 +24,25 @@
           "other_platform_oauth_client": []
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1010288115002:android:9b71133f192c94c4faa6ac",
+        "android_client_info": {
+          "package_name": "com.kelompok_tujuh.sahabat_teknisi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBmR5Dn7q3t6MnV-o55KTGqxvBNJHEGIRk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
     }
   ],
   "configuration_version": "1"

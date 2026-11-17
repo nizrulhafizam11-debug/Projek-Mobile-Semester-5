@@ -30,12 +30,19 @@
         <activity android:name=".StatusActivity" />
         <activity android:name=".RegistrasiActivity" />
         <activity android:name=".KonfirmasiRegistrasiActivity" />
-        <activity android:name=".ChatActivity" />
+        <activity
+            android:name=".ChatActivity"
+            android:exported="true" />
+        <activity
+            android:name=".DaftarChatActivity"
+            android:exported="true" />
         <activity android:name=".ProfilActivity" />
         <activity android:name=".UpdateProfileActivity" />
         <activity android:name=".PengaturanActivity" />
         <activity android:name=".NotifikasiActivity" />
-        <activity android:name=".ServiceKomputerActivity" />
+        <activity
+            android:name=".ServiceKomputerActivity"
+            android:exported="true" />
         <activity android:name=".TrackerActivity" />
         <activity android:name=".InternetWifiActivity" />
         <activity android:name=".PasangBaruWifiActivity" />

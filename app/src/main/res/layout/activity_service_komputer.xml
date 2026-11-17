@@ -100,6 +100,7 @@
                         app:tint="#64748B" />
 
                     <EditText
+                        android:id="@+id/etNamaPelanggan"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:layout_marginStart="12dp"
@@ -148,6 +149,7 @@
                         app:tint="#64748B" />
 
                     <EditText
+                        android:id="@+id/etNamaPerangkat"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:layout_marginStart="12dp"
@@ -187,6 +189,7 @@
                         android:textStyle="bold" />
                         
                     <TextView
+                        android:id="@+id/tvCharCounter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="68/300"
@@ -211,6 +214,7 @@
                         android:padding="16dp">
                         
                         <EditText
+                            android:id="@+id/etKendala"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:minHeight="80dp"
@@ -231,6 +235,7 @@
                             android:textSize="12sp" />
                             
                         <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipGroupGejala"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             app:chipSpacingVertical="4dp"
@@ -238,6 +243,7 @@
                             android:layout_marginTop="8dp">
                             
                             <com.google.android.material.chip.Chip
+                                android:id="@+id/chipLayarBlank"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="+ Layar Blank"
@@ -248,6 +254,7 @@
                                 app:ensureMinTouchTargetSize="false" />
                                 
                             <com.google.android.material.chip.Chip
+                                android:id="@+id/chipMatiTotal"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="+ Mati Total"
@@ -258,6 +265,7 @@
                                 app:ensureMinTouchTargetSize="false" />
                                 
                             <com.google.android.material.chip.Chip
+                                android:id="@+id/chipLambatHang"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="+ Lambat / Hang"
@@ -268,6 +276,7 @@
                                 app:ensureMinTouchTargetSize="false" />
                                 
                             <com.google.android.material.chip.Chip
+                                android:id="@+id/chipKenaAir"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="+ Kena Air"
@@ -301,9 +310,12 @@
 
                 <!-- Option 1: Drop In -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMethodDropIn"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardBackgroundColor="@color/white"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="0dp"
@@ -402,27 +414,32 @@
                         
                         <!-- Radio Button outline -->
                         <FrameLayout
+                            android:id="@+id/frameRadioDropIn"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:layout_marginStart="16dp"
                             android:background="@drawable/bg_circle_white">
                             
-                            <!-- Border -->
-                            <View
-                                android:layout_width="24dp"
-                                android:layout_height="24dp"
-                                android:background="@drawable/bg_banner_circles"
-                                android:backgroundTint="#CBD5E1"
-                                android:alpha="0.5"/>
+                            <ImageView
+                                android:id="@+id/iconRadioDropIn"
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_check"
+                                android:visibility="gone"
+                                app:tint="@color/white" />
                         </FrameLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Option 2: Penjemputan -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMethodPenjemputan"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardBackgroundColor="@color/white"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="0dp"
@@ -522,12 +539,14 @@
                         
                         <!-- Radio Button checked -->
                         <FrameLayout
+                            android:id="@+id/frameRadioPenjemputan"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:layout_marginStart="16dp"
                             android:background="@drawable/bg_circle_blue">
                             
                             <ImageView
+                                android:id="@+id/iconRadioPenjemputan"
                                 android:layout_width="14dp"
                                 android:layout_height="14dp"
                                 android:layout_gravity="center"
@@ -539,6 +558,7 @@
 
                 <!-- Detail Lokasi Penjemputan Form -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardDetailLokasi"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
@@ -599,8 +619,11 @@
                                 android:textSize="12sp" />
                                 
                             <LinearLayout
+                                android:id="@+id/btnGunakanLokasi"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="true"
                                 android:orientation="horizontal"
                                 android:gravity="center_vertical">
                                 
@@ -622,6 +645,7 @@
                         </LinearLayout>
 
                         <EditText
+                            android:id="@+id/etAlamat"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
@@ -678,6 +702,7 @@
                                 android:background="@color/card_stroke" />
 
                             <EditText
+                                android:id="@+id/etNomorHp"
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:background="@null"
@@ -699,6 +724,7 @@
                             android:textSize="12sp" />
 
                         <EditText
+                            android:id="@+id/etCatatanKurir"
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
                             android:layout_marginTop="8dp"
@@ -809,16 +835,29 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btnAjukan"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:backgroundTint="#0D5CE5"
-            android:text="Ajukan Service"
-            android:textColor="@color/white"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:cornerRadius="12dp" />
+            android:layout_height="wrap_content">
+
+            <Button
+                android:id="@+id/btnAjukan"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:backgroundTint="#0D5CE5"
+                android:text="Ajukan Service"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp" />
+
+            <ProgressBar
+                android:id="@+id/progressAjukan"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/white"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -42,49 +42,13 @@ class DaftarChatActivity : BaseActivity() {
         LocalChatItem(
             cardId = R.id.cardChat1,
             roomId = "U002_U003",
-            title = "Budi Santoso - Teknisi",
+            title = "Andi Teknisi",
             subtitle = "Online · Menuju lokasi Anda",
             tag = "Teknisi Komputer",
             category = "Teknisi",
             lastMessage = "Siap, perkiraan sampai dalam 10 menit.",
             time = "13:44",
             isOnline = true,
-            unreadCount = 0
-        ),
-        LocalChatItem(
-            cardId = R.id.cardChat2,
-            roomId = "U002_CS",
-            title = "Customer Service KOMNET",
-            subtitle = "Online · Siap Membantu 24/7",
-            tag = "Layanan CS",
-            category = "Layanan CS",
-            lastMessage = "Halo Budi! Ada kendala dengan koneksi yang bisa kami bantu?",
-            time = "11:20",
-            isOnline = true,
-            unreadCount = 1
-        ),
-        LocalChatItem(
-            cardId = R.id.cardChat3,
-            roomId = "U002_WIFI",
-            title = "Andi Pratama - Teknisi WiFi",
-            subtitle = "Offline · Kunjungan Selesai",
-            tag = "Teknisi Jaringan",
-            category = "Teknisi",
-            lastMessage = "Router sudah di-reset dan sinyal 5GHz kembali stabil.",
-            time = "Kemarin",
-            isOnline = false,
-            unreadCount = 0
-        ),
-        LocalChatItem(
-            cardId = R.id.cardChat4,
-            roomId = "U002_BILLING",
-            title = "Helpdesk & Billing KOMNET",
-            subtitle = "Offline · Jam Kerja 08:00 - 20:00",
-            tag = "Billing & Tagihan",
-            category = "Layanan CS",
-            lastMessage = "Tagihan WiFi bulan ini telah lunas. Terima kasih atas pembayarannya.",
-            time = "04 Okt",
-            isOnline = false,
             unreadCount = 0
         )
     )
@@ -111,10 +75,16 @@ class DaftarChatActivity : BaseActivity() {
                         val index = chatList.indexOfFirst { it.roomId == room.roomId }
                         if (index != -1) {
                             val old = chatList[index]
+                            val formattedTime = if (room.lastTime > 0) {
+                                val sdf = java.text.SimpleDateFormat("HH:mm", java.util.Locale.forLanguageTag("id-ID"))
+                                sdf.format(java.util.Date(room.lastTime))
+                            } else old.time
+
                             chatList[index] = old.copy(
                                 title = if (room.title.isNotBlank()) room.title else old.title,
                                 subtitle = if (room.statusSubtitle.isNotBlank()) room.statusSubtitle else old.subtitle,
                                 lastMessage = if (room.lastMessage.isNotBlank()) room.lastMessage else old.lastMessage,
+                                time = formattedTime,
                                 isOnline = room.isOnline
                             )
                         }
@@ -222,39 +192,13 @@ class DaftarChatActivity : BaseActivity() {
 
     // NOTE: Memperbarui data teks, waktu, dan status online pada komponen kartu
     private fun bindCardData(item: LocalChatItem) {
-        when (item.cardId) {
-            R.id.cardChat1 -> {
-                findViewById<TextView>(R.id.tvTitle1)?.text = item.title
-                findViewById<TextView>(R.id.tvLastMsg1)?.text = item.lastMessage
-                findViewById<TextView>(R.id.tvTime1)?.text = item.time
-                findViewById<View>(R.id.dotOnline1)?.setBackgroundResource(
-                    if (item.isOnline) R.drawable.bg_circle_green else R.drawable.bg_circle_offline
-                )
-            }
-            R.id.cardChat2 -> {
-                findViewById<TextView>(R.id.tvTitle2)?.text = item.title
-                findViewById<TextView>(R.id.tvLastMsg2)?.text = item.lastMessage
-                findViewById<TextView>(R.id.tvTime2)?.text = item.time
-                findViewById<View>(R.id.dotOnline2)?.setBackgroundResource(
-                    if (item.isOnline) R.drawable.bg_circle_green else R.drawable.bg_circle_offline
-                )
-            }
-            R.id.cardChat3 -> {
-                findViewById<TextView>(R.id.tvTitle3)?.text = item.title
-                findViewById<TextView>(R.id.tvLastMsg3)?.text = item.lastMessage
-                findViewById<TextView>(R.id.tvTime3)?.text = item.time
-                findViewById<View>(R.id.dotOnline3)?.setBackgroundResource(
-                    if (item.isOnline) R.drawable.bg_circle_green else R.drawable.bg_circle_offline
-                )
-            }
-            R.id.cardChat4 -> {
-                findViewById<TextView>(R.id.tvTitle4)?.text = item.title
-                findViewById<TextView>(R.id.tvLastMsg4)?.text = item.lastMessage
-                findViewById<TextView>(R.id.tvTime4)?.text = item.time
-                findViewById<View>(R.id.dotOnline4)?.setBackgroundResource(
-                    if (item.isOnline) R.drawable.bg_circle_green else R.drawable.bg_circle_offline
-                )
-            }
+        if (item.cardId == R.id.cardChat1) {
+            findViewById<TextView>(R.id.tvTitle1)?.text = item.title
+            findViewById<TextView>(R.id.tvLastMsg1)?.text = item.lastMessage
+            findViewById<TextView>(R.id.tvTime1)?.text = item.time
+            findViewById<View>(R.id.dotOnline1)?.setBackgroundResource(
+                if (item.isOnline) R.drawable.bg_circle_green else R.drawable.bg_circle_offline
+            )
         }
     }
 
@@ -269,7 +213,7 @@ class DaftarChatActivity : BaseActivity() {
         // Banner bantuan cepat teknisi
         findViewById<MaterialCardView>(R.id.cardQuickAssistance)?.setOnClickListener {
             val intent = Intent(this, ChatActivity::class.java).apply {
-                putExtra("EXTRA_TITLE", "Budi Santoso - Teknisi")
+                putExtra("EXTRA_TITLE", "Andi Teknisi")
                 putExtra("EXTRA_SUBTITLE", "Online · Siaga 24 Jam")
                 putExtra("EXTRA_IS_ONLINE", true)
                 putExtra("EXTRA_PREFILLED_MESSAGE", "Halo teknisi KOMNET, saya membutuhkan bantuan terkait kendala perangkat/jaringan saya.")

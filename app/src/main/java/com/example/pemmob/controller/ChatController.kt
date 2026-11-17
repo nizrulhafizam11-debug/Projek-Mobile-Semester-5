@@ -14,6 +14,7 @@ class ChatController {
 
     private val listenerManager = FirebaseHelper.ListenerManager()
 
+    @IgnoreExtraProperties
     data class ChatMessage(
         var messageId: String = "",
         var senderId: String = "",
@@ -23,13 +24,17 @@ class ChatController {
         var isRead: Boolean = false
     )
 
+    @IgnoreExtraProperties
     data class ChatRoom(
         var roomId: String = "",
-        var title: String = "Budi Santoso - Teknisi",
+        var title: String = "Andi Teknisi",
         var statusSubtitle: String = "Online · Menuju lokasi Anda",
         var participants: Map<String, Boolean> = emptyMap(),
         var lastMessage: String = "",
-        var lastTime: Long = 0L
+        var lastTime: Long = 0L,
+        var unreadCount: Int = 0,
+        var category: String = "Teknisi",
+        var isOnline: Boolean = true
     )
 
     // NOTE: Menghasilkan format ID room konsisten dari perbandingan dua ID pengguna (misal: 'U002_U003')
@@ -42,7 +47,7 @@ class ChatController {
         roomId: String,
         user1: String,
         user2: String,
-        title: String = "Budi Santoso - Teknisi",
+        title: String = "Andi Teknisi",
         subtitle: String = "Online · Menuju lokasi Anda",
         onComplete: (() -> Unit)? = null
     ) {
@@ -140,8 +145,14 @@ class ChatController {
 
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
+                android.util.Log.d("ChatController", "onDataChange: snapshot.childrenCount = ${snapshot.childrenCount}")
                 val messages = snapshot.children.mapNotNull {
-                    it.getValue(ChatMessage::class.java)
+                    try {
+                        it.getValue(ChatMessage::class.java)
+                    } catch (e: Exception) {
+                        android.util.Log.e("ChatController", "Gagal parse message: ${e.message}", e)
+                        null
+                    }
                 }.sortedBy {
                     it.timestamp
                 }
@@ -247,6 +258,8 @@ class ChatController {
             val room2Id = generateRoomId("U002", "U003")
 
             if (snap.child(room2Id).exists()) {
+                // NOTE: Update title jika sudah ada tapi masih menggunakan nama lama
+                ref.child(room2Id).child("title").setValue("Andi Teknisi")
                 onFailure("Data seeder chat rooms sudah ada di database.")
                 return@addOnSuccessListener
             }
@@ -256,14 +269,17 @@ class ChatController {
 
             val roomData = ChatRoom(
                 roomId = room2Id,
-                title = "Budi Santoso - Teknisi",
+                title = "Andi Teknisi",
                 statusSubtitle = "Online · Menuju lokasi Anda",
                 participants = mapOf(
                     "U002" to true,
                     "U003" to true
                 ),
                 lastMessage = "Siap, perkiraan sampai dalam 10 menit.",
-                lastTime = currentTime
+                lastTime = currentTime,
+                unreadCount = 0,
+                category = "Teknisi",
+                isOnline = true
             )
 
             roomRef.setValue(roomData).addOnSuccessListener {
@@ -271,7 +287,7 @@ class ChatController {
                 val msg1 = ChatMessage(
                     messageId = "MSG001",
                     senderId = "U003",
-                    senderName = "Budi Santoso - Teknisi",
+                    senderName = "Andi Teknisi",
                     message = "Halo! Saya sedang menuju ke lokasi Anda untuk perbaikan laptop.",
                     timestamp = currentTime - 300000,
                     isRead = true
@@ -287,7 +303,7 @@ class ChatController {
                 val msg3 = ChatMessage(
                     messageId = "MSG003",
                     senderId = "U003",
-                    senderName = "Budi Santoso - Teknisi",
+                    senderName = "Andi Teknisi",
                     message = "Siap, perkiraan sampai dalam 10 menit.",
                     timestamp = currentTime - 60000,
                     isRead = true
