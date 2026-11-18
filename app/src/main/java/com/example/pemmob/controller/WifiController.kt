@@ -23,6 +23,7 @@ class WifiController {
 
     private val listenerManager = FirebaseHelper.ListenerManager()
 
+    @IgnoreExtraProperties
     data class WifiOrder(
         var idOrder: String = "",
         var idTagihan: String = "#WF-99214",
@@ -282,35 +283,12 @@ class WifiController {
                         "Menunggu Pembayaran",
                         ignoreCase = true
                     ) || it.statusPembayaran.equals("Belum Lunas", ignoreCase = true)
-                }
-                    ?: orders.firstOrNull()
-                    ?: WifiOrder(
-                        idOrder = "OW001",
-                        idTagihan = "#WF-99214",
-                        userId = targetUserId,
-                        namaPelanggan = SessionManager.userName.ifBlank { "Pengguna Baru" },
-                        periode = "Juni 2026",
-                        totalTagihan = 325000,
-                        statusPembayaran = "Menunggu Pembayaran",
-                        jatuhTempo = "13 Okt 2026"
-                    )
+                } ?: orders.firstOrNull()
 
                 onSuccess(unpaid)
             }
             .addOnFailureListener {
-                // Fallback default mockup jika offline agar View tidak kosong
-                onSuccess(
-                    WifiOrder(
-                        idOrder = "OW001",
-                        idTagihan = "#WF-99214",
-                        userId = targetUserId,
-                        namaPelanggan = SessionManager.userName.ifBlank { "Pengguna Baru" },
-                        periode = "Juni 2026",
-                        totalTagihan = 325000,
-                        statusPembayaran = "Menunggu Pembayaran",
-                        jatuhTempo = "13 Okt 2026"
-                    )
-                )
+                onFailure(it)
             }
     }
 
@@ -329,29 +307,10 @@ class WifiController {
             .addOnSuccessListener { snapshot ->
                 val latest = snapshot.children.mapNotNull { it.getValue(WifiOrder::class.java) }
                     .firstOrNull()
-                    ?: WifiOrder(
-                        idOrder = "OW001",
-                        userId = targetUserId,
-                        jenisLayanan = "Upgrade Router & Jalur Fiber",
-                        tanggalPemasangan = "Rabu, 15 Oktober 2026",
-                        waktuPemasangan = "13:00 - 15:00 WIB",
-                        alamat = "Jl. Merdeka No. 45, Blok B, Jakarta",
-                        statusPemasangan = "Menunggu Konfirmasi Jadwal"
-                    )
                 onSuccess(latest)
             }
             .addOnFailureListener {
-                onSuccess(
-                    WifiOrder(
-                        idOrder = "OW001",
-                        userId = targetUserId,
-                        jenisLayanan = "Upgrade Router & Jalur Fiber",
-                        tanggalPemasangan = "Rabu, 15 Oktober 2026",
-                        waktuPemasangan = "13:00 - 15:00 WIB",
-                        alamat = "Jl. Merdeka No. 45, Blok B, Jakarta",
-                        statusPemasangan = "Menunggu Konfirmasi Jadwal"
-                    )
-                )
+                onFailure(it)
             }
     }
 

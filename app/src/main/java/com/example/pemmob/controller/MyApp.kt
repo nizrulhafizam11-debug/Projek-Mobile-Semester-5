@@ -46,9 +46,9 @@ class MyApp : Application() {
         runAllSeeders()
     }
 
-      /**
-     * Menjalankan seluruh seeder data aplikasi secara berurutan,
-     * mulai dari User, Chat, Notifikasi, Produk, Servis, WiFi, hingga Keluhan.
+    /**
+     * Menjalankan seeder data awal aplikasi secara berurutan,
+     * mulai dari User, Chat, Notifikasi, Produk, hingga Keluhan.
      *
      * @param onFinished Callback ketika proses seeder selesai.
      * @param onError Callback ketika terjadi kegagalan pada proses seeder tertentu,
@@ -71,41 +71,15 @@ class MyApp : Application() {
             )
         }
 
-        val continueToWifi = {
-            wifiController.seedWifiOrders(
-                onSuccess = {
-                    Log.d(TAG, "Seeder Order WiFi & Tagihan berhasil")
-                    continueToKeluhan()
-                },
-                onFailure = { err ->
-                    Log.w(TAG, "Seeder WiFi: $err")
-                    continueToKeluhan()
-                }
-            )
-        }
-
-        val continueToServis = {
-            servisController.seedServis(
-                onSuccess = {
-                    Log.d(TAG, "Seeder Servis Komputer berhasil")
-                    continueToWifi()
-                },
-                onFailure = { err ->
-                    Log.w(TAG, "Seeder Servis: $err")
-                    continueToWifi()
-                }
-            )
-        }
-
         val continueToProduk = {
             perlengkapanController.seedProduk(
                 onSuccess = {
                     Log.d(TAG, "Seeder Produk berhasil")
-                    continueToServis()
+                    continueToKeluhan()
                 },
                 onFailure = { err ->
                     Log.w(TAG, "Seeder Produk: $err")
-                    continueToServis()
+                    continueToKeluhan()
                 }
             )
         }

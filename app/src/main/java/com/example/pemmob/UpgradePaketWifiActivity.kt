@@ -14,9 +14,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.pemmob.controller.SessionManager
+import com.example.pemmob.controller.WifiController
 import java.util.Calendar
 
 class UpgradePaketWifiActivity : AppCompatActivity() {
+
+    private val wifiController = WifiController()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +35,9 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
         findViewById<ImageView>(R.id.btnBack)?.setOnClickListener {
             finish()
         }
+
+        val etAlamat = findViewById<EditText>(R.id.etAlamatUpgrade)
+        if (SessionManager.userAlamat.isNotBlank()) etAlamat.setText(SessionManager.userAlamat)
 
         val paketList = arrayOf("Paket Ultra (100 Mbps) - Rp 525.000 /bln", "Paket Starter (30 Mbps) - Rp 225.000 /bln")
         val spinnerPaket = findViewById<Spinner>(R.id.spinnerPaketBaru)
@@ -55,21 +62,40 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
             dpd.show()
         }
 
-        findViewById<Button>(R.id.btnKirimUpgrade)?.setOnClickListener {
-            val intent = Intent(this, InternetWifiActivity::class.java).apply {
-                putExtra("EXTRA_HAS_SCHEDULE", true)
-                putExtra("EXTRA_SERVICE_TYPE", "Upgrade Paket ke ${spinnerPaket.selectedItem.toString().substringBefore(" -")}")
-                val tgl = etTanggal.text.toString().trim()
-                putExtra("EXTRA_DATE", if (tgl.isNotEmpty()) tgl else "Rabu, 15 Oktober 2026")
-                putExtra("EXTRA_TIME", spinnerWaktu.selectedItem.toString())
-                val alamat = findViewById<EditText>(R.id.etAlamatUpgrade).text.toString().trim()
-                putExtra("EXTRA_ADDRESS", if (alamat.isNotEmpty()) alamat else "Jl. Merdeka No. 45, Blok B, Jakarta")
-                putExtra("EXTRA_STATUS", "Menunggu Konfirmasi Jadwal")
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
-            Toast.makeText(this, "Pengajuan Upgrade Dikirim! Status: Menunggu Konfirmasi Jadwal", Toast.LENGTH_LONG).show()
-            startActivity(intent)
-            finish()
+        val btnKirim = findViewById<Button>(R.id.btnKirimUpgrade)
+        btnKirim?.setOnClickListener {
+            val namaUser = SessionManager.userName.ifBlank { "Budi Santoso" }
+            val hpUser = SessionManager.userPhone.ifBlank { "0822000002" }
+            val alamat = etAlamat.text.toString().trim().ifBlank { "Jl. Merdeka No. 45, Blok B, Jakarta" }
+            val namaPaket = spinnerPaket.selectedItem.toString().substringBefore(" -")
+            val tgl = etTanggal.text.toString().trim().ifBlank { "Rabu, 15 Oktober 2026" }
+            val waktu = spinnerWaktu.selectedItem.toString()
+
+            btnKirim.isEnabled = false
+            btnKirim.text = "Mengirim Pengajuan..."
+
+            wifiController.createOrder(
+                nama = namaUser,
+                noHp = hpUser,
+                alamat = alamat,
+                paketWifi = namaPaket,
+                tanggal = tgl,
+                waktu = waktu,
+                jenisLayanan = "Upgrade Paket ke $namaPaket",
+                onSuccess = { idOrder ->
+                    Toast.makeText(this, "Pengajuan Upgrade Dikirim! ID Order: $idOrder", Toast.LENGTH_LONG).show()
+                    val intent = Intent(this, InternetWifiActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    }
+                    startActivity(intent)
+                    finish()
+                },
+                onFailure = { error ->
+                    btnKirim.isEnabled = true
+                    btnKirim.text = "Kirim Pengajuan Upgrade"
+                    Toast.makeText(this, "Gagal upgrade: ${error.message}", Toast.LENGTH_LONG).show()
+                }
+            )
         }
     }
 }

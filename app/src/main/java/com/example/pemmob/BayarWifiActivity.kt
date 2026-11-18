@@ -14,7 +14,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
+import com.example.pemmob.controller.WifiController
+
 class BayarWifiActivity : AppCompatActivity() {
+
+    private val wifiController = WifiController()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,6 +33,11 @@ class BayarWifiActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnBack)?.setOnClickListener {
             finish()
         }
+
+        val idOrder = intent.getStringExtra("EXTRA_ID_ORDER") ?: "OW001"
+        val idTagihan = intent.getStringExtra("EXTRA_ID_TAGIHAN") ?: "#WF-99214"
+        val nominal = intent.getStringExtra("EXTRA_TOTAL") ?: "Rp 325.000"
+        val periode = intent.getStringExtra("EXTRA_PERIODE") ?: "Juni 2026"
 
         val rgMetode = findViewById<RadioGroup>(R.id.rgMetode)
         val containerQris = findViewById<LinearLayout>(R.id.containerQris)
@@ -65,21 +74,29 @@ class BayarWifiActivity : AppCompatActivity() {
 
             btnKonfirmasi.isEnabled = false
             btnKonfirmasi.text = "Memverifikasi Pembayaran..."
-            Toast.makeText(this, "Menghubungi sistem perbankan...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Menghubungi sistem pembayaran...", Toast.LENGTH_SHORT).show()
 
-            // Simulasi konfirmasi pembayaran
-            btnKonfirmasi.postDelayed({
-                val intent = Intent(this, HasilPembayaranWifiActivity::class.java).apply {
-                    putExtra("EXTRA_STATUS", "Lunas")
-                    putExtra("EXTRA_METODE", selectedMetode)
-                    putExtra("EXTRA_NOMINAL", "Rp 325.000")
-                    putExtra("EXTRA_PERIODE", "Juni 2026")
-                    putExtra("EXTRA_TRX_ID", "TRX-20260620-${(1000..9999).random()}")
-                    putExtra("EXTRA_TAGIHAN_ID", "#WF-99214")
+            wifiController.payOrder(
+                idOrder = idOrder,
+                metodeBayar = selectedMetode,
+                onSuccess = { generatedTrxId ->
+                    val intent = Intent(this, HasilPembayaranWifiActivity::class.java).apply {
+                        putExtra("EXTRA_STATUS", "Lunas")
+                        putExtra("EXTRA_METODE", selectedMetode)
+                        putExtra("EXTRA_NOMINAL", nominal)
+                        putExtra("EXTRA_PERIODE", periode)
+                        putExtra("EXTRA_TRX_ID", generatedTrxId)
+                        putExtra("EXTRA_TAGIHAN_ID", idTagihan)
+                    }
+                    startActivity(intent)
+                    finish()
+                },
+                onFailure = { error ->
+                    btnKonfirmasi.isEnabled = true
+                    btnKonfirmasi.text = "Konfirmasi Pembayaran"
+                    Toast.makeText(this, "Gagal memproses pembayaran: ${error.message}", Toast.LENGTH_LONG).show()
                 }
-                startActivity(intent)
-                finish()
-            }, 1200)
+            )
         }
     }
 }

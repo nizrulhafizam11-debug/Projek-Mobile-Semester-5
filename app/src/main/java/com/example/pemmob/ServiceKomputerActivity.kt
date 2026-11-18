@@ -55,8 +55,9 @@ class ServiceKomputerActivity : AppCompatActivity() {
 
     private fun setupUserData() {
         val etNama = findViewById<EditText>(R.id.etNamaPelanggan)
-        val namaUser = SessionManager.userName.ifBlank { "Budi Santoso" }
-        etNama?.setText(namaUser)
+        if (SessionManager.userName.isNotBlank()) {
+            etNama?.setText(SessionManager.userName)
+        }
 
         val etNomorHp = findViewById<EditText>(R.id.etNomorHp)
         if (SessionManager.userPhone.isNotBlank()) {

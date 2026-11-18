@@ -36,9 +36,7 @@ class StatusActivity : BaseActivity() {
             onUpdate = { servis ->
                 activeServis = servis
                 val cardActive = findViewById<MaterialCardView>(R.id.cardActive1)
-                val parentLayout = cardActive?.parent as? ViewGroup
-                val cardIndex = parentLayout?.indexOfChild(cardActive) ?: -1
-                val tvHeaderPesananAktif = if (cardIndex > 0) parentLayout?.getChildAt(cardIndex - 1) as? TextView else null
+                val tvHeaderPesananAktif = findViewById<TextView>(R.id.tvHeaderPesananAktif)
 
                 if (servis != null && !servis.isSelesai()) {
                     // Pesanan aktif ada dan belum selesai -> Tampilkan kartu aktif
@@ -64,6 +62,8 @@ class StatusActivity : BaseActivity() {
                     historyServis = selesai
                     cardHistory2?.visibility = View.VISIBLE
                     bindHistoryOrder(selesai)
+                } else {
+                    cardHistory2?.visibility = View.GONE
                 }
             },
             onError = { error ->

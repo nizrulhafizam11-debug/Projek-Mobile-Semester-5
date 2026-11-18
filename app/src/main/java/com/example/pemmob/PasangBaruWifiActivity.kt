@@ -13,9 +13,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.pemmob.controller.SessionManager
+import com.example.pemmob.controller.WifiController
 import java.util.Calendar
 
 class PasangBaruWifiActivity : AppCompatActivity() {
+
+    private val wifiController = WifiController()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +34,14 @@ class PasangBaruWifiActivity : AppCompatActivity() {
         findViewById<ImageView>(R.id.btnBack)?.setOnClickListener {
             finish()
         }
+
+        val etNama = findViewById<EditText>(R.id.etNama)
+        val etNoHp = findViewById<EditText>(R.id.etNoHp)
+        val etAlamat = findViewById<EditText>(R.id.etAlamat)
+
+        if (SessionManager.userName.isNotBlank()) etNama.setText(SessionManager.userName)
+        if (SessionManager.userPhone.isNotBlank()) etNoHp.setText(SessionManager.userPhone)
+        if (SessionManager.userAlamat.isNotBlank()) etAlamat.setText(SessionManager.userAlamat)
 
         val paketList = arrayOf(
             "Paket Starter (30 Mbps) - Rp 225.000 /bln",
@@ -58,29 +70,46 @@ class PasangBaruWifiActivity : AppCompatActivity() {
             dpd.show()
         }
 
-        findViewById<Button>(R.id.btnKirimPasangBaru)?.setOnClickListener {
-            val nama = findViewById<EditText>(R.id.etNama).text.toString().trim()
-            val hp = findViewById<EditText>(R.id.etNoHp).text.toString().trim()
-            val alamat = findViewById<EditText>(R.id.etAlamat).text.toString().trim()
+        val btnKirim = findViewById<Button>(R.id.btnKirimPasangBaru)
+        btnKirim?.setOnClickListener {
+            val nama = etNama.text.toString().trim()
+            val hp = etNoHp.text.toString().trim()
+            val alamat = etAlamat.text.toString().trim()
 
             if (nama.isEmpty() || hp.isEmpty() || alamat.isEmpty()) {
                 Toast.makeText(this, "Mohon lengkapi nama, nomor HP, dan alamat pemasangan!", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
-            val intent = Intent(this, InternetWifiActivity::class.java).apply {
-                putExtra("EXTRA_HAS_SCHEDULE", true)
-                putExtra("EXTRA_SERVICE_TYPE", "Pemasangan Baru (${spinnerPaket.selectedItem.toString().substringBefore(" -")})")
-                val tgl = etTanggal.text.toString().trim()
-                putExtra("EXTRA_DATE", if (tgl.isNotEmpty()) tgl else "Kamis, 16 Oktober 2026")
-                putExtra("EXTRA_TIME", spinnerWaktu.selectedItem.toString())
-                putExtra("EXTRA_ADDRESS", alamat)
-                putExtra("EXTRA_STATUS", "Menunggu Konfirmasi Jadwal")
-                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
-            Toast.makeText(this, "Pendaftaran Berhasil! Jadwal Teknisi: Menunggu Konfirmasi Jadwal", Toast.LENGTH_LONG).show()
-            startActivity(intent)
-            finish()
+            val namaPaket = spinnerPaket.selectedItem.toString().substringBefore(" -")
+            val tgl = etTanggal.text.toString().trim().ifBlank { "Kamis, 16 Oktober 2026" }
+            val waktu = spinnerWaktu.selectedItem.toString()
+
+            btnKirim.isEnabled = false
+            btnKirim.text = "Mengirim Pendaftaran..."
+
+            wifiController.createOrder(
+                nama = nama,
+                noHp = hp,
+                alamat = alamat,
+                paketWifi = namaPaket,
+                tanggal = tgl,
+                waktu = waktu,
+                jenisLayanan = "Pemasangan Baru ($namaPaket)",
+                onSuccess = { idOrder ->
+                    Toast.makeText(this, "Pendaftaran Berhasil! ID Order: $idOrder", Toast.LENGTH_LONG).show()
+                    val intent = Intent(this, InternetWifiActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    }
+                    startActivity(intent)
+                    finish()
+                },
+                onFailure = { error ->
+                    btnKirim.isEnabled = true
+                    btnKirim.text = "Kirim Pendaftaran"
+                    Toast.makeText(this, "Gagal mendaftar: ${error.message}", Toast.LENGTH_LONG).show()
+                }
+            )
         }
     }
 }

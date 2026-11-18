@@ -1,6 +1,8 @@
 package com.example.pemmob
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -8,14 +10,17 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.pemmob.controller.SessionManager
+import com.example.pemmob.controller.WifiController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 
 class InternetWifiActivity : AppCompatActivity() {
+
+    private val wifiController = WifiController()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +40,12 @@ class InternetWifiActivity : AppCompatActivity() {
             Toast.makeText(this, "Pusat Bantuan & Kendala Jaringan WiFi", Toast.LENGTH_SHORT).show()
         }
 
-        // Tombol Uji Kecepatan Sekarang
+        setupSpeedTest()
+        setupPackageClicks()
+        loadJadwalKunjunganRealtime()
+    }
+
+    private fun setupSpeedTest() {
         val tvPing = findViewById<TextView>(R.id.tvPingVal)
         val tvDownload = findViewById<TextView>(R.id.tvDownloadVal)
         val tvUpload = findViewById<TextView>(R.id.tvUploadVal)
@@ -54,8 +64,34 @@ class InternetWifiActivity : AppCompatActivity() {
                 Toast.makeText(this, "Uji kecepatan selesai! Jaringan sangat prima.", Toast.LENGTH_SHORT).show()
             }, 1200)
         }
+    }
 
-        // Jadwal Kunjungan Teknisi Card Setup
+    private fun loadJadwalKunjunganRealtime() {
+        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+
+        wifiController.getSemuaOrderWifiRealtime(
+            onUpdate = { list ->
+                val userOrders = list.filter { it.userId.equals(currentUserId, ignoreCase = true) }
+                val activeOrder = userOrders.firstOrNull {
+                    val st = it.statusPemasangan.trim().lowercase()
+                    st != "selesai" && st != "pengerjaan selesai"
+                } ?: userOrders.firstOrNull()
+
+                if (activeOrder != null) {
+                    bindJadwalKunjungan(activeOrder)
+                } else {
+                    findViewById<LinearLayout>(R.id.layoutJadwalDetail)?.visibility = View.GONE
+                    findViewById<LinearLayout>(R.id.layoutJadwalEmpty)?.visibility = View.VISIBLE
+                    findViewById<TextView>(R.id.tvStatusKunjungan)?.visibility = View.GONE
+                }
+            },
+            onError = {
+                // Biarkan tampilan default jika offline
+            }
+        )
+    }
+
+    private fun bindJadwalKunjungan(order: WifiController.WifiOrder) {
         val layoutDetail = findViewById<LinearLayout>(R.id.layoutJadwalDetail)
         val layoutEmpty = findViewById<LinearLayout>(R.id.layoutJadwalEmpty)
         val tvStatus = findViewById<TextView>(R.id.tvStatusKunjungan)
@@ -64,78 +100,72 @@ class InternetWifiActivity : AppCompatActivity() {
         val tvWaktu = findViewById<TextView>(R.id.tvJadwalWaktu)
         val tvAlamat = findViewById<TextView>(R.id.tvJadwalAlamat)
 
-        val hasSchedule = intent.getBooleanExtra("EXTRA_HAS_SCHEDULE", true) // default true with placeholder
-        if (!hasSchedule) {
-            layoutDetail?.visibility = View.GONE
-            layoutEmpty?.visibility = View.VISIBLE
-            tvStatus?.visibility = View.GONE
-        } else {
-            layoutDetail?.visibility = View.VISIBLE
-            layoutEmpty?.visibility = View.GONE
-            tvStatus?.visibility = View.VISIBLE
+        val serviceType = if (order.jenisLayanan.isNotBlank()) order.jenisLayanan else "Pemasangan WiFi (${order.paketWifi})"
+        val date = if (order.tanggalPemasangan.isNotBlank()) order.tanggalPemasangan else "Rabu, 15 Oktober 2026"
+        val time = if (order.waktuPemasangan.isNotBlank()) order.waktuPemasangan else "13:00 - 15:00 WIB"
+        val address = if (order.alamat.isNotBlank()) order.alamat else "Jl. Merdeka No. 45, Blok B, Jakarta"
+        val status = if (order.statusPemasangan.isNotBlank()) order.statusPemasangan else "Menunggu Konfirmasi Jadwal"
 
-            val serviceType = intent.getStringExtra("EXTRA_SERVICE_TYPE") ?: "Upgrade Router & Jalur Fiber"
-            val date = intent.getStringExtra("EXTRA_DATE") ?: "Rabu, 15 Oktober 2026"
-            val time = intent.getStringExtra("EXTRA_TIME") ?: "13:00 - 15:00 WIB"
-            val address = intent.getStringExtra("EXTRA_ADDRESS") ?: "Jl. Merdeka No. 45, Blok B, Jakarta"
-            val status = intent.getStringExtra("EXTRA_STATUS") ?: "Menunggu Konfirmasi Jadwal"
+        layoutDetail?.visibility = View.VISIBLE
+        layoutEmpty?.visibility = View.GONE
+        tvStatus?.visibility = View.VISIBLE
 
-            tvJenis?.text = serviceType
-            tvTanggal?.text = date
-            tvWaktu?.text = time
-            tvAlamat?.text = address
-            tvStatus?.text = status
+        tvJenis?.text = serviceType
+        tvTanggal?.text = date
+        tvWaktu?.text = time
+        tvAlamat?.text = address
+        tvStatus?.text = status
 
-            // Update badge color according to status
-            when (status) {
-                "Jadwal Dikonfirmasi" -> {
-                    tvStatus?.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#DCFCE7"))
-                    tvStatus?.setTextColor(android.graphics.Color.parseColor("#059669"))
-                }
-                "Teknisi Menuju Lokasi" -> {
-                    tvStatus?.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#DBEAFE"))
-                    tvStatus?.setTextColor(android.graphics.Color.parseColor("#1D4ED8"))
-                }
-                "Pengerjaan Selesai" -> {
-                    tvStatus?.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#DCFCE7"))
-                    tvStatus?.setTextColor(android.graphics.Color.parseColor("#059669"))
-                }
-                "Jadwal Perlu Diubah" -> {
-                    tvStatus?.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#FEE2E2"))
-                    tvStatus?.setTextColor(android.graphics.Color.parseColor("#DC2626"))
-                }
-                else -> { // Menunggu Konfirmasi Jadwal
-                    tvStatus?.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#FEF3C7"))
-                    tvStatus?.setTextColor(android.graphics.Color.parseColor("#B45309"))
-                }
+        val s = status.trim().lowercase()
+        when {
+            s == "jadwal dikonfirmasi" -> {
+                tvStatus?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DCFCE7"))
+                tvStatus?.setTextColor(Color.parseColor("#059669"))
+            }
+            s == "teknisi menuju lokasi" -> {
+                tvStatus?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DBEAFE"))
+                tvStatus?.setTextColor(Color.parseColor("#1D4ED8"))
+            }
+            s == "pengerjaan selesai" || s == "selesai" -> {
+                tvStatus?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DCFCE7"))
+                tvStatus?.setTextColor(Color.parseColor("#059669"))
+            }
+            s == "jadwal perlu diubah" || s == "ditunda" -> {
+                tvStatus?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
+                tvStatus?.setTextColor(Color.parseColor("#DC2626"))
+            }
+            else -> {
+                tvStatus?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
+                tvStatus?.setTextColor(Color.parseColor("#B45309"))
             }
         }
+    }
 
-        // Empty state button
+    private fun setupPackageClicks() {
         findViewById<Button>(R.id.btnAjukanLayananEmpty)?.setOnClickListener {
             startActivity(Intent(this, PasangBaruWifiActivity::class.java))
         }
 
-        // Click on package cards
         findViewById<MaterialCardView>(R.id.cardPaketStarter)?.setOnClickListener {
-            val i = Intent(this, UpgradePaketWifiActivity::class.java)
-            startActivity(i)
+            startActivity(Intent(this, UpgradePaketWifiActivity::class.java))
         }
         findViewById<MaterialCardView>(R.id.cardPaketFast)?.setOnClickListener {
             Toast.makeText(this, "Paket Fast adalah paket aktif Anda saat ini.", Toast.LENGTH_SHORT).show()
         }
         findViewById<MaterialCardView>(R.id.cardPaketUltra)?.setOnClickListener {
-            val i = Intent(this, UpgradePaketWifiActivity::class.java)
-            startActivity(i)
-        }
-
-        // Bottom Actions
-        findViewById<Button>(R.id.btnUpgradePaket)?.setOnClickListener {
             startActivity(Intent(this, UpgradePaketWifiActivity::class.java))
         }
 
+        findViewById<Button>(R.id.btnUpgradePaket)?.setOnClickListener {
+            startActivity(Intent(this, UpgradePaketWifiActivity::class.java))
+        }
         findViewById<Button>(R.id.btnPasangBaru)?.setOnClickListener {
             startActivity(Intent(this, PasangBaruWifiActivity::class.java))
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        wifiController.removeListener("all_wifi_order")
     }
 }
