@@ -45,7 +45,12 @@ class WifiController {
         var jatuhTempo: String = "13 Okt 2026",
         var waktuDaftar: Long = 0L,
         var waktuBayar: Long = 0L,
-        var waktuTempo: Long = 0L
+        var waktuTempo: Long = 0L,
+        var latitude: Double = 0.0,
+        var longitude: Double = 0.0,
+        var email: String = "",
+        var catatan: String = "",
+        var kecepatan: String = ""
     )
 
     // NOTE: Menghitung nominal tarif dasar langganan WiFi berdasarkan paket yang dipilih di View (Starter, Fast, Ultra)

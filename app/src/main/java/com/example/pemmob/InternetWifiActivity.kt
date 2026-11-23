@@ -147,13 +147,22 @@ class InternetWifiActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialCardView>(R.id.cardPaketStarter)?.setOnClickListener {
-            startActivity(Intent(this, UpgradePaketWifiActivity::class.java))
+            val intent = Intent(this, PasangBaruWifiActivity::class.java).apply {
+                putExtra("EXTRA_SELECTED_PACKAGE", "Paket Starter")
+            }
+            startActivity(intent)
         }
         findViewById<MaterialCardView>(R.id.cardPaketFast)?.setOnClickListener {
-            Toast.makeText(this, "Paket Fast adalah paket aktif Anda saat ini.", Toast.LENGTH_SHORT).show()
+            val intent = Intent(this, PasangBaruWifiActivity::class.java).apply {
+                putExtra("EXTRA_SELECTED_PACKAGE", "Paket Fast")
+            }
+            startActivity(intent)
         }
         findViewById<MaterialCardView>(R.id.cardPaketUltra)?.setOnClickListener {
-            startActivity(Intent(this, UpgradePaketWifiActivity::class.java))
+            val intent = Intent(this, PasangBaruWifiActivity::class.java).apply {
+                putExtra("EXTRA_SELECTED_PACKAGE", "Paket Ultra")
+            }
+            startActivity(intent)
         }
 
         findViewById<Button>(R.id.btnUpgradePaket)?.setOnClickListener {
