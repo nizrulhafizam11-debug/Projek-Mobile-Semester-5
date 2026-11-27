@@ -97,27 +97,14 @@ class MyApp : Application() {
             )
         }
 
-        val continueToChat = {
-            chatController.seedChatRooms(
-                onSuccess = {
-                    Log.d(TAG, "Seeder ChatRooms berhasil")
-                    continueToNotifikasi()
-                },
-                onFailure = { err ->
-                    Log.w(TAG, "Seeder ChatRooms: $err")
-                    continueToNotifikasi()
-                }
-            )
-        }
-
         userController.seedUsers(
             onSuccess = {
                 Log.d(TAG, "Seeder User berhasil")
-                continueToChat()
+                continueToNotifikasi()
             },
             onFailure = { err ->
                 Log.w(TAG, "Seeder User: $err")
-                continueToChat()
+                continueToNotifikasi()
             }
         )
     }

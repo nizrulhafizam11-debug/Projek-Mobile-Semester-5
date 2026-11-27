@@ -5,16 +5,21 @@ import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.LayoutInflater
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import com.example.pemmob.controller.ChatController
 import com.example.pemmob.controller.SessionManager
 import com.google.android.material.card.MaterialCardView
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class DaftarChatActivity : BaseActivity() {
 
@@ -24,9 +29,8 @@ class DaftarChatActivity : BaseActivity() {
     private var currentFilter: String = "Semua"
     private var currentSearchQuery: String = ""
 
-    // Model item chat lokal untuk manajemen filtering dan tampilan
-    private data class LocalChatItem(
-        val cardId: Int,
+    // Model item chat untuk filtering dan tampilan dinamis
+    data class ChatRoomItem(
         val roomId: String,
         val title: String,
         val subtitle: String,
@@ -35,23 +39,11 @@ class DaftarChatActivity : BaseActivity() {
         val lastMessage: String,
         val time: String,
         val isOnline: Boolean,
-        val unreadCount: Int
+        val unreadCount: Int,
+        val timestamp: Long
     )
 
-    private val chatList = mutableListOf(
-        LocalChatItem(
-            cardId = R.id.cardChat1,
-            roomId = "U002_U003",
-            title = "Andi Teknisi",
-            subtitle = "Online · Menuju lokasi Anda",
-            tag = "Teknisi Komputer",
-            category = "Teknisi",
-            lastMessage = "Siap, perkiraan sampai dalam 10 menit.",
-            time = "13:44",
-            isOnline = true,
-            unreadCount = 0
-        )
-    )
+    private val chatList = mutableListOf<ChatRoomItem>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,37 +55,65 @@ class DaftarChatActivity : BaseActivity() {
         loadChatRooms()
     }
 
-    // NOTE: Menghubungkan listener realtime ke Firebase Database untuk menyinkronkan chat terbaru
+    // NOTE: Menghubungkan listener realtime ke Firebase Database untuk menyinkronkan chat milik user secara realtime
     private fun loadChatRooms() {
         val userId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         chatController.getChatRooms(
             userId = userId,
             onUpdate = { rooms ->
-                if (rooms.isNotEmpty()) {
-                    rooms.forEach { room ->
-                        val index = chatList.indexOfFirst { it.roomId == room.roomId }
-                        if (index != -1) {
-                            val old = chatList[index]
-                            val formattedTime = if (room.lastTime > 0) {
-                                val sdf = java.text.SimpleDateFormat("HH:mm", java.util.Locale.forLanguageTag("id-ID"))
-                                sdf.format(java.util.Date(room.lastTime))
-                            } else old.time
+                chatList.clear()
 
-                            chatList[index] = old.copy(
-                                title = if (room.title.isNotBlank()) room.title else old.title,
-                                subtitle = if (room.statusSubtitle.isNotBlank()) room.statusSubtitle else old.subtitle,
-                                lastMessage = if (room.lastMessage.isNotBlank()) room.lastMessage else old.lastMessage,
-                                time = formattedTime,
-                                isOnline = room.isOnline
-                            )
-                        }
+                val timeFormat = SimpleDateFormat("HH:mm", Locale.forLanguageTag("id-ID"))
+                val dateFormat = SimpleDateFormat("dd/MM", Locale.forLanguageTag("id-ID"))
+                val todayCalendar = java.util.Calendar.getInstance()
+
+                rooms.forEach { room ->
+                    val isToday = if (room.lastTime > 0) {
+                        val msgCalendar = java.util.Calendar.getInstance().apply { timeInMillis = room.lastTime }
+                        todayCalendar.get(java.util.Calendar.YEAR) == msgCalendar.get(java.util.Calendar.YEAR) &&
+                                todayCalendar.get(java.util.Calendar.DAY_OF_YEAR) == msgCalendar.get(java.util.Calendar.DAY_OF_YEAR)
+                    } else false
+
+                    val formattedTime = if (room.lastTime > 0) {
+                        if (isToday) timeFormat.format(Date(room.lastTime)) else dateFormat.format(Date(room.lastTime))
+                    } else ""
+
+                    val isCs = room.category.equals("Layanan CS", ignoreCase = true) || room.title.contains("Customer Service", ignoreCase = true)
+                    val tag = if (isCs) "Layanan CS" else "Teknisi"
+                    val category = if (isCs) "Layanan CS" else "Teknisi"
+                    val displayTitle = if (isCs) {
+                        if (room.title.isNotBlank()) room.title else "Customer Service KOMNET"
+                    } else {
+                        "Andi Teknisi"
                     }
-                    applyFilterAndSearch()
+
+                    val lastMsgDisplay = if (room.lastMessage.isBlank() || room.lastMessage == "Mulai percakapan dengan teknisi") {
+                        "Belum ada pesan"
+                    } else {
+                        room.lastMessage
+                    }
+
+                    chatList.add(
+                        ChatRoomItem(
+                            roomId = room.roomId,
+                            title = displayTitle,
+                            subtitle = if (room.statusSubtitle.isNotBlank()) room.statusSubtitle else "Online · Siaga",
+                            tag = tag,
+                            category = category,
+                            lastMessage = lastMsgDisplay,
+                            time = formattedTime,
+                            isOnline = room.isOnline,
+                            unreadCount = room.unreadCount,
+                            timestamp = room.lastTime
+                        )
+                    )
                 }
+
+                applyFilterAndSearch()
             },
             onError = {
-                // Gunakan data mockup yang sudah tersedia jika offline
+                applyFilterAndSearch()
             }
         )
     }
@@ -154,13 +174,22 @@ class DaftarChatActivity : BaseActivity() {
             btnClear.visibility = View.GONE
             applyFilterAndSearch()
         }
+
+        etSearch?.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.hideSoftInputFromWindow(etSearch.windowToken, 0)
+                true
+            } else false
+        }
     }
 
-    // NOTE: Menyaring kartu chat berdasarkan kategori dan query pencarian pengguna
+    // NOTE: Menyaring kartu chat berdasarkan kategori dan query pencarian pengguna secara dinamis
     private fun applyFilterAndSearch() {
-        var visibleCount = 0
+        val container = findViewById<LinearLayout>(R.id.chatItemsContainer) ?: return
+        container.removeAllViews()
 
-        chatList.forEach { item ->
+        val filteredList = chatList.filter { item ->
             val matchesCategory = when (currentFilter) {
                 "Semua" -> true
                 "Teknisi" -> item.category == "Teknisi"
@@ -174,56 +203,88 @@ class DaftarChatActivity : BaseActivity() {
                     item.lastMessage.contains(currentSearchQuery, ignoreCase = true) ||
                     item.tag.contains(currentSearchQuery, ignoreCase = true)
 
-            val isVisible = matchesCategory && matchesSearch
-            findViewById<MaterialCardView>(item.cardId)?.visibility = if (isVisible) View.VISIBLE else View.GONE
-
-            if (isVisible) {
-                visibleCount++
-                bindCardData(item)
-            }
+            matchesCategory && matchesSearch
         }
 
         val emptyView = findViewById<LinearLayout>(R.id.layoutEmptyChat)
+        val tvEmptyTitle = findViewById<TextView>(R.id.tvEmptyTitle)
+        val tvEmptyDesc = findViewById<TextView>(R.id.tvEmptyDesc)
+        val btnMulaiChatEmpty = findViewById<TextView>(R.id.btnMulaiChatEmpty)
+        val btnResetFilterEmpty = findViewById<TextView>(R.id.btnResetFilterEmpty)
         val tvCounter = findViewById<TextView>(R.id.tvTotalChatCount)
 
-        emptyView?.visibility = if (visibleCount == 0) View.VISIBLE else View.GONE
-        tvCounter?.text = "$visibleCount Percakapan"
+        tvCounter?.text = "${filteredList.size} Percakapan"
+
+        if (filteredList.isEmpty()) {
+            emptyView?.visibility = View.VISIBLE
+
+            if (currentSearchQuery.isNotEmpty() || currentFilter != "Semua") {
+                tvEmptyTitle?.text = "Tidak Ada Percakapan Ditemukan"
+                tvEmptyDesc?.text = "Tidak ada chat yang sesuai dengan pencarian atau filter yang dipilih."
+                btnMulaiChatEmpty?.visibility = View.GONE
+                btnResetFilterEmpty?.visibility = View.VISIBLE
+            } else {
+                tvEmptyTitle?.text = "Belum Ada Percakapan"
+                tvEmptyDesc?.text = "Belum ada riwayat pesan. Hubungi teknisi kami untuk konsultasi atau bantuan."
+                btnMulaiChatEmpty?.visibility = View.VISIBLE
+                btnResetFilterEmpty?.visibility = View.GONE
+            }
+        } else {
+            emptyView?.visibility = View.GONE
+
+            val inflater = LayoutInflater.from(this)
+            for (item in filteredList) {
+                val card = inflater.inflate(R.layout.item_chat_room, container, false)
+                bindCardData(card, item)
+                container.addView(card)
+            }
+        }
     }
 
-    // NOTE: Memperbarui data teks, waktu, dan status online pada komponen kartu
-    private fun bindCardData(item: LocalChatItem) {
-        if (item.cardId == R.id.cardChat1) {
-            findViewById<TextView>(R.id.tvTitle1)?.text = item.title
-            findViewById<TextView>(R.id.tvLastMsg1)?.text = item.lastMessage
-            findViewById<TextView>(R.id.tvTime1)?.text = item.time
-            findViewById<View>(R.id.dotOnline1)?.setBackgroundResource(
-                if (item.isOnline) R.drawable.bg_circle_green else R.drawable.bg_circle_offline
-            )
+    // NOTE: Menghubungkan data room ke tampilan item kartu chat
+    private fun bindCardData(card: View, item: ChatRoomItem) {
+        val tvTitle = card.findViewById<TextView>(R.id.tvChatTitle)
+        val tvTime = card.findViewById<TextView>(R.id.tvChatTime)
+        val tvTag = card.findViewById<TextView>(R.id.tvChatTag)
+        val tvLastMsg = card.findViewById<TextView>(R.id.tvChatLastMsg)
+        val tvUnread = card.findViewById<TextView>(R.id.tvUnreadBadge)
+        val dotOnline = card.findViewById<View>(R.id.dotOnline)
+
+        tvTitle?.text = item.title
+        tvTime?.text = item.time
+        tvTag?.text = item.tag
+        tvLastMsg?.text = item.lastMessage
+
+        dotOnline?.setBackgroundResource(
+            if (item.isOnline) R.drawable.bg_circle_green else R.drawable.bg_circle_offline
+        )
+
+        if (item.unreadCount > 0) {
+            tvUnread?.text = item.unreadCount.toString()
+            tvUnread?.visibility = View.VISIBLE
+        } else {
+            tvUnread?.visibility = View.GONE
+        }
+
+        card.setOnClickListener {
+            openChatRoom(item)
         }
     }
 
     private fun setupClickListeners() {
-        // Klik kartu chat untuk membuka ruang obrolan (ChatActivity)
-        chatList.forEach { item ->
-            findViewById<MaterialCardView>(item.cardId)?.setOnClickListener {
-                openChatRoom(item)
-            }
-        }
-
         // Banner bantuan cepat teknisi
         findViewById<MaterialCardView>(R.id.cardQuickAssistance)?.setOnClickListener {
-            val intent = Intent(this, ChatActivity::class.java).apply {
-                putExtra("EXTRA_TITLE", "Andi Teknisi")
-                putExtra("EXTRA_SUBTITLE", "Online · Siaga 24 Jam")
-                putExtra("EXTRA_IS_ONLINE", true)
-                putExtra("EXTRA_PREFILLED_MESSAGE", "Halo teknisi KOMNET, saya membutuhkan bantuan terkait kendala perangkat/jaringan saya.")
-            }
-            startActivity(intent)
+            openNewChatWithTeknisi()
+        }
+
+        // Tombol mulai chat saat daftar kosong
+        findViewById<TextView>(R.id.btnMulaiChatEmpty)?.setOnClickListener {
+            openNewChatWithTeknisi()
         }
 
         // Tombol CS di header
         findViewById<FrameLayout>(R.id.btnHeaderHelp)?.setOnClickListener {
-            val csItem = chatList.firstOrNull { it.roomId == "U002_CS" }
+            val csItem = chatList.firstOrNull { it.category == "Layanan CS" }
             if (csItem != null) {
                 openChatRoom(csItem)
             } else {
@@ -252,8 +313,22 @@ class DaftarChatActivity : BaseActivity() {
         }
     }
 
+    // NOTE: Membuka chat langsung dengan teknisi Andi
+    private fun openNewChatWithTeknisi() {
+        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val roomId = chatController.generateRoomId(currentUserId, "U003")
+
+        val intent = Intent(this, ChatActivity::class.java).apply {
+            putExtra("EXTRA_ROOM_ID", roomId)
+            putExtra("EXTRA_TITLE", "Andi Teknisi")
+            putExtra("EXTRA_SUBTITLE", "Online · Menuju lokasi Anda")
+            putExtra("EXTRA_IS_ONLINE", true)
+        }
+        startActivity(intent)
+    }
+
     // NOTE: Berpindah ke ChatActivity dengan meneruskan detail nama, status, dan roomId
-    private fun openChatRoom(item: LocalChatItem) {
+    private fun openChatRoom(item: ChatRoomItem) {
         val intent = Intent(this, ChatActivity::class.java).apply {
             putExtra("EXTRA_ROOM_ID", item.roomId)
             putExtra("EXTRA_TITLE", item.title)
@@ -269,4 +344,3 @@ class DaftarChatActivity : BaseActivity() {
         chatController.removeListener("chatRooms_$userId")
     }
 }
-

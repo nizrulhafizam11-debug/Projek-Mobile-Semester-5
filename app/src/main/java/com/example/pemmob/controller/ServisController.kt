@@ -774,5 +774,32 @@ class ServisController {
         }
     }
 
+    // NOTE: Memantau seluruh pesanan servis komputer milik pelanggan tertentu secara realtime untuk StatusActivity
+    fun getAllServisRealtimeByUser(
+        userId: String = "",
+        onUpdate: (List<ServisKomputer>) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val targetUserId = if (userId.isNotBlank()) userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val key = "status_servis_$targetUserId"
+        val ref = database.getReference(NODE_SERVIS)
+
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = snapshot.children
+                    .mapNotNull { it.getValue(ServisKomputer::class.java) }
+                    .filter { it.userId.equals(targetUserId, ignoreCase = true) }
+                    .sortedByDescending { it.tanggalMasuk }
+                onUpdate(list)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                Log.e(TAG, "getAllServisRealtimeByUser error: ${error.message}")
+                onError(error.toException())
+            }
+        }
+        listenerManager.registerListener(key, ref, listener)
+    }
+
     // TODO: Tambahkan upload foto kerusakan perangkat via Firebase Storage untuk dokumentasi klaim garansi servis
 }

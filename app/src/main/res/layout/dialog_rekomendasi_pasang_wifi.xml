@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center"
+    android:layout_margin="24dp"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="8dp"
+    app:strokeColor="#E2E8F0"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <!-- Header Icon with soft background circle -->
+        <FrameLayout
+            android:id="@+id/iconContainer"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:background="@drawable/bg_circle_icon_btn"
+            android:backgroundTint="#EFF6FF">
+
+            <ImageView
+                android:id="@+id/ivDialogIcon"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_wifi"
+                app:tint="@color/primary_blue" />
+        </FrameLayout>
+
+        <!-- Dialog Title -->
+        <TextView
+            android:id="@+id/tvDialogTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="Anda Belum Berlangganan WiFi"
+            android:textColor="@color/text_title"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <!-- Dialog Message -->
+        <TextView
+            android:id="@+id/tvDialogMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:lineSpacingExtra="3dp"
+            android:text="Anda belum memiliki layanan WiFi aktif. Untuk menikmati layanan internet dari Sahabat Teknisi, silakan lakukan pemasangan WiFi baru terlebih dahulu."
+            android:textColor="@color/text_muted"
+            android:textSize="13sp" />
+
+        <!-- Action Buttons Container -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:orientation="vertical">
+
+            <!-- Tombol Pasang WiFi Baru -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDialogPasangBaru"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:backgroundTint="@color/primary_blue"
+                android:text="Pasang WiFi Baru"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:cornerRadius="12dp" />
+
+            <!-- Tombol Kembali -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDialogKembali"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:text="Kembali"
+                android:textColor="@color/text_muted"
+                android:textSize="14sp"
+                app:cornerRadius="12dp"
+                app:strokeColor="#CBD5E1"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

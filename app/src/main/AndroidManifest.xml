@@ -37,7 +37,9 @@
         <activity
             android:name=".MainActivity"
             android:exported="true" />
-        <activity android:name=".StatusActivity" />
+        <activity
+            android:name=".StatusActivity"
+            android:exported="true" />
         <activity android:name=".RegistrasiActivity" />
         <activity android:name=".KonfirmasiRegistrasiActivity" />
         <activity
@@ -46,7 +48,9 @@
         <activity
             android:name=".DaftarChatActivity"
             android:exported="true" />
-        <activity android:name=".ProfilActivity" />
+        <activity
+            android:name=".ProfilActivity"
+            android:exported="true" />
         <activity android:name=".UpdateProfileActivity" />
         <activity android:name=".PengaturanActivity" />
         <activity android:name=".NotifikasiActivity" />

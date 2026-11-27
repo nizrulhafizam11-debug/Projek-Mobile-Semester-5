@@ -5,15 +5,13 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-
+import com.example.pemmob.controller.SessionManager
 import com.example.pemmob.controller.WifiController
 
 class BayarWifiActivity : AppCompatActivity() {
@@ -35,9 +33,17 @@ class BayarWifiActivity : AppCompatActivity() {
         }
 
         val idOrder = intent.getStringExtra("EXTRA_ID_ORDER") ?: "OW001"
-        val idTagihan = intent.getStringExtra("EXTRA_ID_TAGIHAN") ?: "#WF-99214"
+        val invoiceId = intent.getStringExtra("EXTRA_INVOICE_ID") ?: intent.getStringExtra("EXTRA_ID_TAGIHAN") ?: "#WF-99214"
+        val idTagihan = intent.getStringExtra("EXTRA_ID_TAGIHAN") ?: invoiceId
         val nominal = intent.getStringExtra("EXTRA_TOTAL") ?: "Rp 325.000"
         val periode = intent.getStringExtra("EXTRA_PERIODE") ?: "Juni 2026"
+        val namaPelanggan = intent.getStringExtra("EXTRA_NAMA") ?: SessionManager.userName.ifBlank { "Pelanggan Sahabat Teknisi" }
+
+        // Bind data tagihan ke ringkasan tampilan
+        findViewById<TextView>(R.id.tvIdTagihan)?.text = idTagihan
+        findViewById<TextView>(R.id.tvNamaPelanggan)?.text = namaPelanggan
+        findViewById<TextView>(R.id.tvPeriode)?.text = periode
+        findViewById<TextView>(R.id.tvTotalBayar)?.text = nominal
 
         val rgMetode = findViewById<RadioGroup>(R.id.rgMetode)
         val containerQris = findViewById<LinearLayout>(R.id.containerQris)
@@ -74,12 +80,18 @@ class BayarWifiActivity : AppCompatActivity() {
 
             btnKonfirmasi.isEnabled = false
             btnKonfirmasi.text = "Memverifikasi Pembayaran..."
-            Toast.makeText(this, "Menghubungi sistem pembayaran...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Memproses transaksi pembayaran...", Toast.LENGTH_SHORT).show()
 
-            wifiController.payOrder(
-                idOrder = idOrder,
+            // Update status tagihan resmi di Firebase node tagihan_wifi
+            wifiController.payInvoice(
+                invoiceId = invoiceId,
                 metodeBayar = selectedMetode,
                 onSuccess = { generatedTrxId ->
+                    // Sinkronkan juga status order di order_wifi jika ada
+                    if (idOrder.isNotBlank()) {
+                        wifiController.payOrder(idOrder, selectedMetode, onSuccess = {}, onFailure = {})
+                    }
+
                     val intent = Intent(this, HasilPembayaranWifiActivity::class.java).apply {
                         putExtra("EXTRA_STATUS", "Lunas")
                         putExtra("EXTRA_METODE", selectedMetode)

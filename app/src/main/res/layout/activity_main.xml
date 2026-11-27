@@ -189,6 +189,17 @@
                     android:textColorHint="@color/text_muted"
                     android:textSize="14sp" />
 
+                <ImageView
+                    android:id="@+id/btnClearSearch"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:src="@drawable/ic_close"
+                    android:visibility="gone"
+                    app:tint="@color/text_muted" />
+
                 <FrameLayout
                     android:id="@+id/btnFilter"
                     android:layout_width="38dp"
@@ -342,6 +353,7 @@
             <!-- 2x2 Grid of Services -->
             <!-- Row 1: Service Komputer & WiFi Internet -->
             <LinearLayout
+                android:id="@+id/rowLayanan1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -456,6 +468,7 @@
 
             <!-- Row 2: Tagihan WiFi & Cek & Bantuan -->
             <LinearLayout
+                android:id="@+id/rowLayanan2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -585,8 +598,72 @@
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
+            <!-- Empty Search State -->
+            <LinearLayout
+                android:id="@+id/layoutEmptySearch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@drawable/bg_circle_icon_btn"
+                    android:backgroundTint="#EFF6FF">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/primary_blue" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tvEmptySearchTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Layanan Tidak Ditemukan"
+                    android:textColor="@color/text_title"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvEmptySearchDesc"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Tidak ada layanan atau fitur yang sesuai dengan pencarian Anda."
+                    android:textColor="@color/text_subtitle"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/btnResetSearch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_button_blue_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="18dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="18dp"
+                    android:paddingBottom="8dp"
+                    android:text="Reset Pencarian"
+                    android:textColor="@color/white"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
             <!-- 6. AKTIVITAS TERBARU SECTION -->
             <LinearLayout
+                android:id="@+id/headerAktivitasTerbaru"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
@@ -614,15 +691,16 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Aktivitas Card -->
+            <!-- Aktivitas Card (Data Real dari Firebase) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardAktivitas"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:visibility="gone"
                 app:cardBackgroundColor="@color/card_background"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
+                app:cardElevation="2dp"
                 app:strokeColor="@color/card_stroke"
                 app:strokeWidth="1dp">
 
@@ -641,6 +719,7 @@
 
                         <!-- Status badge pill -->
                         <LinearLayout
+                            android:id="@+id/layoutStatusBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_badge_status"
@@ -652,15 +731,17 @@
                             android:paddingBottom="3dp">
 
                             <View
+                                android:id="@+id/viewStatusDot"
                                 android:layout_width="6dp"
                                 android:layout_height="6dp"
                                 android:background="@drawable/bg_dot_blue" />
 
                             <TextView
+                                android:id="@+id/tvStatusBadge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:text="Teknisi Menuju Lokasi"
+                                android:text="Status"
                                 android:textColor="@color/badge_status_text"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -672,9 +753,10 @@
                             android:layout_weight="1" />
 
                         <TextView
+                            android:id="@+id/tvActivityTime"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Hari ini, 13:45"
+                            android:text=""
                             android:textColor="@color/text_subtitle"
                             android:textSize="11.5sp" />
                     </LinearLayout>
@@ -688,15 +770,17 @@
                         android:orientation="horizontal">
 
                         <FrameLayout
+                            android:id="@+id/frameActivityIcon"
                             android:layout_width="44dp"
                             android:layout_height="44dp"
                             android:background="@drawable/bg_icon_container">
 
                             <ImageView
+                                android:id="@+id/ivActivityIcon"
                                 android:layout_width="24dp"
                                 android:layout_height="24dp"
                                 android:layout_gravity="center"
-                                android:contentDescription="Icon Laptop"
+                                android:contentDescription="Icon Layanan"
                                 android:src="@drawable/ic_laptop" />
                         </FrameLayout>
 
@@ -708,20 +792,22 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvActivityTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Perbaikan Laptop Asus ROG"
+                                android:text=""
                                 android:textColor="@color/text_title"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tvActivitySubtitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:ellipsize="end"
                                 android:singleLine="true"
-                                android:text="Keluhan: Overheat &amp; Penggantian Thermal Pa..."
+                                android:text=""
                                 android:textColor="@color/text_subtitle"
                                 android:textSize="11.5sp" />
                         </LinearLayout>
@@ -735,7 +821,7 @@
                         android:layout_height="6dp"
                         android:layout_marginTop="14dp"
                         android:max="100"
-                        android:progress="66"
+                        android:progress="0"
                         android:progressDrawable="@drawable/custom_progress_drawable" />
 
                     <!-- Progress label row -->
@@ -746,9 +832,10 @@
                         android:orientation="horizontal">
 
                         <TextView
+                            android:id="@+id/tvProgressEstimate"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Estimasi tiba: ~15 Menit"
+                            android:text=""
                             android:textColor="@color/primary_blue"
                             android:textSize="11.5sp"
                             android:textStyle="bold" />
@@ -759,9 +846,10 @@
                             android:layout_weight="1" />
 
                         <TextView
+                            android:id="@+id/tvProgressStage"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tahap 2 dari 3"
+                            android:text=""
                             android:textColor="@color/text_subtitle"
                             android:textSize="11.5sp" />
                     </LinearLayout>
@@ -793,6 +881,7 @@
                                 android:src="@drawable/ic_location_pin" />
 
                             <TextView
+                                android:id="@+id/tvBtnLacak"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
@@ -820,6 +909,60 @@
                                 android:src="@drawable/ic_phone" />
                         </FrameLayout>
                     </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Empty State Aktivitas (Jika belum pernah ada pesanan) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/layoutEmptyAktivitas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/card_background"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/card_stroke"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <FrameLayout
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_circle_icon_btn"
+                        android:backgroundTint="#EFF6FF">
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_receipt"
+                            app:tint="@color/primary_blue" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Belum Ada Pesanan Aktif"
+                        android:textColor="@color/text_title"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:text="Pesanan pemasangan WiFi atau servis komputer kamu akan ditampilkan di sini."
+                        android:textColor="@color/text_subtitle"
+                        android:textSize="11.5sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

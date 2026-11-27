@@ -112,7 +112,7 @@
                     android:layout_height="18dp"
                     android:clickable="true"
                     android:focusable="true"
-                    android:src="@drawable/ic_back"
+                    android:src="@drawable/ic_close"
                     android:visibility="gone"
                     app:tint="@color/text_muted" />
             </LinearLayout>
@@ -279,139 +279,13 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Chat List Container -->
+            <!-- Chat List Container (Diisi secara realtime dari Firebase) -->
             <LinearLayout
                 android:id="@+id/chatItemsContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <!-- Chat Card 1: Andi Teknisi -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardChat1"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="@color/card_background"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/card_stroke"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="14dp">
-
-                        <FrameLayout
-                            android:layout_width="48dp"
-                            android:layout_height="48dp">
-
-                            <FrameLayout
-                                android:layout_width="46dp"
-                                android:layout_height="46dp"
-                                android:background="@drawable/bg_circle_avatar">
-
-                                <ImageView
-                                    android:layout_width="26dp"
-                                    android:layout_height="26dp"
-                                    android:layout_gravity="center"
-                                    android:contentDescription="Teknisi"
-                                    android:src="@drawable/ic_user_avatar" />
-                            </FrameLayout>
-
-                            <View
-                                android:id="@+id/dotOnline1"
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
-                                android:layout_gravity="bottom|end"
-                                android:background="@drawable/bg_circle_green" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:id="@+id/tvTitle1"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:text="Andi Teknisi"
-                                    android:textColor="@color/text_title"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/tvTime1"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="6dp"
-                                    android:text="13:44"
-                                    android:textColor="@color/text_muted"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:id="@+id/tvTag1"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_badge_status"
-                                    android:paddingStart="6dp"
-                                    android:paddingTop="1dp"
-                                    android:paddingEnd="6dp"
-                                    android:paddingBottom="1dp"
-                                    android:text="Teknisi Komputer"
-                                    android:textColor="@color/badge_status_text"
-                                    android:textSize="9.5sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/tvLastMsg1"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="8dp"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:text="Siap, perkiraan sampai dalam 10 menit."
-                                    android:textColor="@color/text_subtitle"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:layout_marginStart="8dp"
-                            android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/text_muted" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                            </LinearLayout>
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
 
             <!-- Empty State View -->
             <LinearLayout
@@ -432,29 +306,48 @@
                     app:tint="@color/text_muted" />
 
                 <TextView
+                    android:id="@+id/tvEmptyTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Tidak Ada Percakapan Ditemukan"
+                    android:text="Belum Ada Percakapan"
                     android:textColor="@color/text_title"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvEmptyDesc"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:gravity="center"
-                    android:text="Tidak ada chat yang sesuai dengan pencarian atau filter yang dipilih."
+                    android:text="Belum ada riwayat pesan. Hubungi teknisi kami untuk konsultasi atau bantuan kendala."
                     android:textColor="@color/text_subtitle"
                     android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/btnMulaiChatEmpty"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_button_blue_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="20dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="20dp"
+                    android:paddingBottom="10dp"
+                    android:text="Mulai Chat Teknisi"
+                    android:textColor="@color/white"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btnResetFilterEmpty"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_button_blue_pill"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_button_white_pill"
                     android:clickable="true"
                     android:focusable="true"
                     android:paddingStart="18dp"
@@ -462,9 +355,10 @@
                     android:paddingEnd="18dp"
                     android:paddingBottom="8dp"
                     android:text="Reset Pencarian"
-                    android:textColor="@color/white"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/primary_blue"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
 
         </LinearLayout>

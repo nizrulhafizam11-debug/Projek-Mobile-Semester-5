@@ -27,11 +27,14 @@ import com.example.pemmob.controller.SessionManager
 import com.example.pemmob.controller.WifiController
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
+import android.view.MotionEvent
+import androidx.core.widget.NestedScrollView
 import com.google.android.gms.location.Priority
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.MapView
+import com.google.android.gms.maps.MapsInitializer
 import com.google.android.gms.maps.OnMapReadyCallback
-import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.PolygonOptions
 import com.google.android.material.button.MaterialButton
@@ -64,7 +67,8 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
 
     private val wifiController = WifiController()
 
-    // Google Maps & Fused Location Provider Client
+    // Google Maps MapView & Fused Location Provider Client
+    private var mapView: MapView? = null
     private var googleMap: GoogleMap? = null
     private lateinit var fusedLocationClient: FusedLocationProviderClient
 
@@ -99,6 +103,11 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
     private var catatanTeknisi = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Inisialisasi Google Maps SDK
+        try {
+            MapsInitializer.initialize(applicationContext)
+        } catch (_: Exception) {}
+
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pasang_baru_wifi)
 
@@ -133,7 +142,7 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
 
         setupNavigationAndBack()
         setupStep1Paket()
-        setupStep2GoogleMaps()
+        setupStep2GoogleMaps(savedInstanceState)
         setupStep3DataDiri()
         setupStep4Jadwal()
         setupStep5Konfirmasi()
@@ -279,11 +288,16 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
         tvHeaderSubtitle?.text = "Langkah $step dari 5: ${stepNames[step - 1]}"
 
         // Update visibility kontainer masing-masing step
+        val isStep2 = (step == 2)
         findViewById<View>(R.id.layoutStep1Paket)?.visibility = if (step == 1) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.layoutStep2Lokasi)?.visibility = if (step == 2) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.layoutStep2Lokasi)?.visibility = if (isStep2) View.VISIBLE else View.GONE
         findViewById<View>(R.id.layoutStep3DataDiri)?.visibility = if (step == 3) View.VISIBLE else View.GONE
         findViewById<View>(R.id.layoutStep4Jadwal)?.visibility = if (step == 4) View.VISIBLE else View.GONE
         findViewById<View>(R.id.layoutStep5Konfirmasi)?.visibility = if (step == 5) View.VISIBLE else View.GONE
+
+        if (isStep2) {
+            mapView?.onResume()
+        }
 
         // Update stepper badges & labels
         val badges = listOf(
@@ -426,9 +440,25 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
     // =========================================================================
     // STEP 2: GOOGLE MAPS ASLI & VALIDASI WILAYAH KECAMATAN BENGKALIS
     // =========================================================================
-    private fun setupStep2GoogleMaps() {
-        val mapFragment = supportFragmentManager.findFragmentById(R.id.mapFragment) as? SupportMapFragment
-        mapFragment?.getMapAsync(this)
+    private fun setupStep2GoogleMaps(savedInstanceState: Bundle?) {
+        mapView = findViewById(R.id.mapView)
+        mapView?.onCreate(savedInstanceState)
+        mapView?.getMapAsync(this)
+
+        // Cegah NestedScrollView induk memotong gesture scroll/zoom peta
+        val nestedScroll = findViewById<NestedScrollView>(R.id.nestedScrollContainer)
+        val mapContainer = findViewById<View>(R.id.mapContainer)
+        mapContainer?.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                    nestedScroll?.requestDisallowInterceptTouchEvent(true)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    nestedScroll?.requestDisallowInterceptTouchEvent(false)
+                }
+            }
+            false
+        }
 
         // Tombol Lokasi Saya (Current Location GPS)
         findViewById<View>(R.id.btnGpsLocation)?.setOnClickListener {
@@ -446,11 +476,11 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
         }
 
         // Quick Location Chips untuk wilayah Kecamatan Bengkalis
-        findViewById<View>(R.id.chipBengkalisKota)?.setOnClickListener { moveCameraTo(1.4812, 102.1334) }
-        findViewById<View>(R.id.chipDamon)?.setOnClickListener { moveCameraTo(1.4725, 102.1265) }
-        findViewById<View>(R.id.chipWonobari)?.setOnClickListener { moveCameraTo(1.4780, 102.1450) }
-        findViewById<View>(R.id.chipKelapapati)?.setOnClickListener { moveCameraTo(1.4880, 102.1220) }
-        findViewById<View>(R.id.chipAirPutih)?.setOnClickListener { moveCameraTo(1.4650, 102.1480) }
+        findViewById<View>(R.id.chipBengkalisKota)?.setOnClickListener { moveCameraTo(1.4812, 102.1334, 16.0f) }
+        findViewById<View>(R.id.chipDamon)?.setOnClickListener { moveCameraTo(1.4725, 102.1265, 16.0f) }
+        findViewById<View>(R.id.chipWonobari)?.setOnClickListener { moveCameraTo(1.4780, 102.1450, 16.0f) }
+        findViewById<View>(R.id.chipKelapapati)?.setOnClickListener { moveCameraTo(1.4880, 102.1220, 16.0f) }
+        findViewById<View>(R.id.chipAirPutih)?.setOnClickListener { moveCameraTo(1.4650, 102.1480, 16.0f) }
 
         // Validasi inisial posisi Bengkalis Kota
         onCoordinateSelected(selectedLat, selectedLng)
@@ -459,62 +489,53 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
     override fun onMapReady(map: GoogleMap) {
         googleMap = map
 
+        // 1. Tipe peta normal resolusi penuh dengan pewarnaan standar Google Maps yang tajam
+        map.mapType = GoogleMap.MAP_TYPE_NORMAL
+        map.isBuildingsEnabled = true
+        map.isIndoorEnabled = true
+
+        // 2. Kontrol UI interaktif Google Maps
         map.uiSettings.apply {
-            isZoomControlsEnabled = true
             isCompassEnabled = true
-            isMapToolbarEnabled = true
             isRotateGesturesEnabled = true
             isScrollGesturesEnabled = true
             isZoomGesturesEnabled = true
             isTiltGesturesEnabled = true
+            isZoomControlsEnabled = true
+            isMyLocationButtonEnabled = false
+            isMapToolbarEnabled = false
         }
 
-        // Gambar visual polygon batas wilayah Kecamatan Bengkalis
+        // 3. Batas wilayah Kecamatan Bengkalis: garis biru bersih TANPA fill/overlay berwarna yang mengaburkan detail jalan
         map.addPolygon(
             PolygonOptions()
                 .addAll(POLYGON_BENGKALIS)
-                .strokeColor(Color.parseColor("#0D5CE5"))
+                .strokeColor(Color.parseColor("#2563EB"))
                 .strokeWidth(5f)
-                .fillColor(Color.parseColor("#150D5CE5"))
+                .fillColor(Color.TRANSPARENT)
         )
 
-        // Set camera ke posisi awal (Bengkalis Kota)
+        // 4. Posisi kamera awal (Bengkalis Kota) dengan zoom level optimal (15.5) agar detail jalan terlihat jelas
         val initialLatLng = LatLng(selectedLat, selectedLng)
-        map.moveCamera(CameraUpdateFactory.newLatLngZoom(initialLatLng, 14.5f))
+        map.moveCamera(CameraUpdateFactory.newLatLngZoom(initialLatLng, 15.5f))
 
-        // Listener saat peta digeser dan berhenti (mengambil titik koordinat di tengah peta)
+        // 5. Listener saat kamera peta digeser dan berhenti (mengambil titik koordinat di tengah peta)
         map.setOnCameraIdleListener {
             val center = map.cameraPosition.target
             onCoordinateSelected(center.latitude, center.longitude)
         }
 
-        // Listener saat peta diketuk
+        // 6. Listener saat peta diketuk
         map.setOnMapClickListener { latLng ->
             map.animateCamera(CameraUpdateFactory.newLatLng(latLng))
             onCoordinateSelected(latLng.latitude, latLng.longitude)
         }
-
-        // Cek izin akses lokasi untuk mengaktifkan layer MyLocation Google Maps
-        enableMyLocationLayer()
     }
 
-    private fun moveCameraTo(lat: Double, lng: Double, zoom: Float = 15f) {
+    private fun moveCameraTo(lat: Double, lng: Double, zoom: Float = 16.0f) {
         val target = LatLng(lat, lng)
         googleMap?.animateCamera(CameraUpdateFactory.newLatLngZoom(target, zoom))
         onCoordinateSelected(lat, lng)
-    }
-
-    private fun enableMyLocationLayer() {
-        val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-
-        if (fineGranted || coarseGranted) {
-            try {
-                googleMap?.isMyLocationEnabled = true
-            } catch (e: SecurityException) {
-                // Ignore
-            }
-        }
     }
 
     private fun checkLocationPermissionAndMove() {
@@ -535,18 +556,17 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
 
     @SuppressLint("MissingPermission")
     private fun fetchCurrentDeviceLocation() {
-        enableMyLocationLayer()
         Toast.makeText(this, "Mendeteksi koordinat GPS...", Toast.LENGTH_SHORT).show()
 
         fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
             .addOnSuccessListener { location: Location? ->
                 if (location != null) {
-                    moveCameraTo(location.latitude, location.longitude, 16f)
+                    moveCameraTo(location.latitude, location.longitude, 16.5f)
                     Toast.makeText(this, "Lokasi GPS berhasil diterapkan", Toast.LENGTH_SHORT).show()
                 } else {
                     fusedLocationClient.lastLocation.addOnSuccessListener { lastLoc ->
                         if (lastLoc != null) {
-                            moveCameraTo(lastLoc.latitude, lastLoc.longitude, 16f)
+                            moveCameraTo(lastLoc.latitude, lastLoc.longitude, 16.5f)
                         } else {
                             Toast.makeText(this, "Pastikan GPS aktif pada perangkat Anda", Toast.LENGTH_SHORT).show()
                         }
@@ -921,5 +941,43 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
                 finish()
             }
             .show()
+    }
+
+    // =========================================================================
+    // SIKLUS HIDUP MAPVIEW (GOOGLE MAPS SDK MAPVIEW LIFECYCLE)
+    // =========================================================================
+    override fun onStart() {
+        super.onStart()
+        mapView?.onStart()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        mapView?.onResume()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        mapView?.onPause()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        mapView?.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        mapView?.onSaveInstanceState(outState)
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        mapView?.onLowMemory()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        mapView?.onDestroy()
     }
 }

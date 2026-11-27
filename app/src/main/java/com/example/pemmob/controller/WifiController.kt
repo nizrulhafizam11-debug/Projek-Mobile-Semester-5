@@ -2,6 +2,9 @@ package com.example.pemmob.controller
 
 import android.util.Log
 import com.google.firebase.database.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Controller untuk mengelola pemesanan paket WiFi baru, upgrade paket, jadwal teknisi,
@@ -13,6 +16,7 @@ class WifiController {
     companion object {
         private const val TAG = "WifiController"
         private const val NODE_ORDER_WIFI = "order_wifi"
+        private const val NODE_TAGIHAN_WIFI = "tagihan_wifi"
         private const val COUNTER_ORDER_WIFI = "order_wifi"
         private const val ADMIN_FEE = 0
     }
@@ -22,6 +26,26 @@ class WifiController {
     }
 
     private val listenerManager = FirebaseHelper.ListenerManager()
+
+    @IgnoreExtraProperties
+    data class TagihanWifi(
+        var invoiceId: String = "",
+        var customerId: String = "",
+        var wifiServiceId: String = "",
+        var packageName: String = "",
+        var kecepatan: String = "",
+        var billingPeriodStart: String = "",
+        var billingPeriodEnd: String = "",
+        var issueDate: String = "",
+        var dueDate: String = "",
+        var amount: Int = 0,
+        var paymentStatus: String = "BELUM BAYAR", // "BELUM BAYAR", "LUNAS", "TERLAMBAT", "MENUNGGU VERIFIKASI"
+        var paidAt: Long = 0L,
+        var createdAt: Long = 0L,
+        var dueDateTimestamp: Long = 0L,
+        var metodeBayar: String = "",
+        var trxId: String = ""
+    )
 
     @IgnoreExtraProperties
     data class WifiOrder(
@@ -50,7 +74,9 @@ class WifiController {
         var longitude: Double = 0.0,
         var email: String = "",
         var catatan: String = "",
-        var kecepatan: String = ""
+        var kecepatan: String = "",
+        var tanggalSelesai: String = "",
+        var waktuSelesai: Long = 0L
     )
 
     // NOTE: Menghitung nominal tarif dasar langganan WiFi berdasarkan paket yang dipilih di View (Starter, Fast, Ultra)
@@ -64,6 +90,69 @@ class WifiController {
             lower.contains("20 mbps") -> 250000
             else -> 325000
         }
+    }
+
+    // NOTE: Mendapatkan label kecepatan internet (Mbps) dari nama paket
+    fun getSpeed(paketWifi: String): String {
+        val lower = paketWifi.lowercase()
+        return when {
+            lower.contains("starter") || lower.contains("30 mbps") -> "30 Mbps"
+            lower.contains("fast") || lower.contains("50 mbps") -> "50 Mbps"
+            lower.contains("ultra") || lower.contains("100 mbps") -> "100 Mbps"
+            lower.contains("10 mbps") -> "10 Mbps"
+            lower.contains("20 mbps") -> "20 Mbps"
+            else -> "50 Mbps"
+        }
+    }
+
+    // NOTE: Mendapatkan nilai numerik kecepatan (Mbps) dari nama paket untuk membandingkan tingkat paket
+    fun getSpeedMbps(paketWifi: String): Int {
+        val lower = paketWifi.lowercase()
+        return when {
+            lower.contains("starter") || lower.contains("30 mbps") -> 30
+            lower.contains("fast") || lower.contains("50 mbps") -> 50
+            lower.contains("ultra") || lower.contains("100 mbps") -> 100
+            lower.contains("10 mbps") -> 10
+            lower.contains("20 mbps") -> 20
+            else -> 50
+        }
+    }
+
+    // NOTE: Memeriksa status langganan WiFi pelanggan (aktif, pending/menunggu konfirmasi, atau belum ada)
+    fun checkStatusLangganan(
+        userId: String = "",
+        onResult: (activeOrder: WifiOrder?, pendingOrder: WifiOrder?) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val targetUserId = if (userId.isNotBlank()) userId else SessionManager.userId
+        if (targetUserId.isBlank()) {
+            onResult(null, null)
+            return
+        }
+
+        database.getReference(NODE_ORDER_WIFI)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val list = snapshot.children.mapNotNull { it.getValue(WifiOrder::class.java) }
+                    .filter { it.userId == targetUserId }
+                    .sortedByDescending { it.waktuDaftar }
+
+                // Pelanggan dianggap aktif jika ada order dengan status pengerjaan selesai / aktif / selesai / terpasang
+                val activeOrder = list.firstOrNull { order ->
+                    val s = order.statusPemasangan.trim().lowercase()
+                    s == "aktif" || s == "selesai" || s == "pengerjaan selesai" || s == "terpasang"
+                }
+
+                // Cek pesanan yang masih menunggu konfirmasi, jadwal, atau instalasi teknisi
+                val pendingOrder = list.firstOrNull { order ->
+                    val s = order.statusPemasangan.trim().lowercase()
+                    s != "aktif" && s != "selesai" && s != "pengerjaan selesai" && s != "terpasang" &&
+                            s != "dibatalkan" && s != "ditolak"
+                }
+
+                onResult(activeOrder, pendingOrder)
+            }
+            .addOnFailureListener(onError)
     }
 
     /*
@@ -278,11 +367,10 @@ class WifiController {
         val targetUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         database.getReference(NODE_ORDER_WIFI)
-            .orderByChild("userId")
-            .equalTo(targetUserId)
             .get()
             .addOnSuccessListener { snapshot ->
                 val orders = snapshot.children.mapNotNull { it.getValue(WifiOrder::class.java) }
+                    .filter { it.userId == targetUserId }
                 val unpaid = orders.firstOrNull {
                     it.statusPembayaran.equals(
                         "Menunggu Pembayaran",
@@ -297,6 +385,252 @@ class WifiController {
             }
     }
 
+    // NOTE: Parsing format tanggal string ke milidetik dengan berbagai variasi format
+    fun parseTanggalToMillis(tanggalStr: String): Long {
+        if (tanggalStr.isBlank()) return System.currentTimeMillis()
+        val cleaned = tanggalStr.trim()
+        val patterns = listOf(
+            "dd MMMM yyyy",
+            "d MMMM yyyy",
+            "dd MMM yyyy",
+            "d MMM yyyy",
+            "yyyy-MM-dd",
+            "dd/MM/yyyy",
+            "EEEE, dd MMMM yyyy"
+        )
+        for (pattern in patterns) {
+            try {
+                val sdf = SimpleDateFormat(pattern, Locale("id", "ID"))
+                sdf.isLenient = true
+                val date = sdf.parse(cleaned)
+                if (date != null) return date.time
+            } catch (_: Exception) {}
+            try {
+                val sdf = SimpleDateFormat(pattern, Locale.US)
+                sdf.isLenient = true
+                val date = sdf.parse(cleaned)
+                if (date != null) return date.time
+            } catch (_: Exception) {}
+        }
+        return System.currentTimeMillis()
+    }
+
+    fun formatTanggalIndo(millis: Long): String {
+        val sdf = SimpleDateFormat("dd MMMM yyyy", Locale("id", "ID"))
+        return sdf.format(Date(millis))
+    }
+
+    fun formatTanggalSingkat(millis: Long): String {
+        val sdf = SimpleDateFormat("dd MMM yyyy", Locale("id", "ID"))
+        return sdf.format(Date(millis))
+    }
+
+    // NOTE: Mengambil dan mensinkronisasikan seluruh tagihan resmi WiFi berbasis 30 hari dari layanan aktif
+    fun syncAndGetTagihan(
+        userId: String = "",
+        onSuccess: (activeServices: List<WifiOrder>, allInvoices: List<TagihanWifi>, hasPendingInstallation: Boolean, pendingStatus: String) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val targetUserId = if (userId.isNotBlank()) userId else SessionManager.userId
+        if (targetUserId.isBlank()) {
+            onSuccess(emptyList(), emptyList(), false, "")
+            return
+        }
+
+        database.getReference(NODE_ORDER_WIFI)
+            .get()
+            .addOnSuccessListener { orderSnapshot ->
+                val allOrders = orderSnapshot.children.mapNotNull { it.getValue(WifiOrder::class.java) }
+                    .filter { it.userId == targetUserId }
+                    .sortedByDescending { it.waktuDaftar }
+
+                // Filter hanya layanan yang status pemasangannya sudah AKTIF / SELESAI
+                val activeServices = allOrders.filter { order ->
+                    val s = order.statusPemasangan.trim().lowercase()
+                    s == "aktif" || s == "selesai" || s == "pengerjaan selesai" || s == "terpasang"
+                }
+
+                // Cek apakah ada layanan yang masih pending instalasi/konfirmasi
+                val pendingOrder = allOrders.firstOrNull { order ->
+                    val s = order.statusPemasangan.trim().lowercase()
+                    s != "aktif" && s != "selesai" && s != "pengerjaan selesai" && s != "terpasang" &&
+                            s != "dibatalkan" && s != "ditolak"
+                }
+
+                if (activeServices.isEmpty()) {
+                    // Sesuai aturan: Jika belum ada layanan aktif, tagihan TIDAK BOLEH muncul
+                    onSuccess(
+                        emptyList(),
+                        emptyList(),
+                        pendingOrder != null,
+                        pendingOrder?.statusPemasangan ?: ""
+                    )
+                    return@addOnSuccessListener
+                }
+
+                // Ambil seluruh data tagihan dari NODE_TAGIHAN_WIFI
+                database.getReference(NODE_TAGIHAN_WIFI)
+                    .get()
+                    .addOnSuccessListener { invoiceSnapshot ->
+                        val existingInvoices = invoiceSnapshot.children.mapNotNull { it.getValue(TagihanWifi::class.java) }
+                            .filter { it.customerId == targetUserId }
+                            .toMutableList()
+
+                        val now = System.currentTimeMillis()
+                        val dayInMillis = 30L * 24 * 60 * 60 * 1000L
+                        val newInvoicesToSave = mutableMapOf<String, Any>()
+
+                        for (service in activeServices) {
+                            val installTime = if (service.waktuSelesai > 0) {
+                                service.waktuSelesai
+                            } else if (service.tanggalSelesai.isNotBlank()) {
+                                parseTanggalToMillis(service.tanggalSelesai)
+                            } else if (service.tanggalPemasangan.isNotBlank()) {
+                                parseTanggalToMillis(service.tanggalPemasangan)
+                            } else if (service.waktuDaftar > 0) {
+                                service.waktuDaftar
+                            } else {
+                                now
+                            }
+
+                            // Cari tagihan yang sudah ada untuk layanan ini
+                            val serviceInvoices = existingInvoices.filter { it.wifiServiceId == service.idOrder }
+
+                            var cycleStart = installTime
+                            var cycleIndex = 1
+                            val amount = if (service.totalTagihan > 0) service.totalTagihan else calculatePrice(service.paketWifi)
+                            val speed = if (service.kecepatan.isNotBlank()) service.kecepatan else getSpeed(service.paketWifi)
+
+                            // Generate tagihan siklus 30 hari secara berkala
+                            while (cycleStart <= now || cycleIndex == 1) {
+                                val cycleEnd = cycleStart + dayInMillis
+                                val dueDateTimestamp = cycleEnd
+                                val invoiceId = "INV-${service.idOrder}-C${cycleIndex}"
+
+                                val existingInv = serviceInvoices.firstOrNull { it.invoiceId == invoiceId }
+                                if (existingInv == null) {
+                                    val isOverdue = now > dueDateTimestamp
+                                    val newStatus = if (isOverdue) "TERLAMBAT" else "BELUM BAYAR"
+
+                                    val newInv = TagihanWifi(
+                                        invoiceId = invoiceId,
+                                        customerId = targetUserId,
+                                        wifiServiceId = service.idOrder,
+                                        packageName = service.paketWifi,
+                                        kecepatan = speed,
+                                        billingPeriodStart = formatTanggalSingkat(cycleStart),
+                                        billingPeriodEnd = formatTanggalSingkat(cycleEnd),
+                                        issueDate = formatTanggalSingkat(cycleStart),
+                                        dueDate = formatTanggalSingkat(cycleEnd),
+                                        amount = amount,
+                                        paymentStatus = newStatus,
+                                        paidAt = 0L,
+                                        createdAt = cycleStart,
+                                        dueDateTimestamp = dueDateTimestamp,
+                                        metodeBayar = "",
+                                        trxId = ""
+                                    )
+                                    existingInvoices.add(newInv)
+                                    newInvoicesToSave[invoiceId] = newInv
+                                } else {
+                                    // Update jika sudah terlambat dan belum lunas
+                                    if (existingInv.paymentStatus != "LUNAS" && now > existingInv.dueDateTimestamp && existingInv.paymentStatus != "TERLAMBAT") {
+                                        existingInv.paymentStatus = "TERLAMBAT"
+                                        newInvoicesToSave["${existingInv.invoiceId}/paymentStatus"] = "TERLAMBAT"
+                                    }
+                                }
+
+                                cycleStart = cycleEnd
+                                cycleIndex++
+                                if (cycleIndex > 24) break
+                            }
+                        }
+
+                        // Simpan tagihan baru jika ada ke Firebase
+                        if (newInvoicesToSave.isNotEmpty()) {
+                            database.getReference(NODE_TAGIHAN_WIFI).updateChildren(newInvoicesToSave)
+                                .addOnSuccessListener {
+                                    Log.d(TAG, "Berhasil menyimpan ${newInvoicesToSave.size} data tagihan ke Firebase")
+                                }
+                                .addOnFailureListener { e ->
+                                    Log.e(TAG, "Gagal menyimpan tagihan ke Firebase: ${e.message}")
+                                }
+                        }
+
+                        val sortedInvoices = existingInvoices.sortedByDescending { it.dueDateTimestamp }
+                        onSuccess(activeServices, sortedInvoices, false, "")
+                    }
+                    .addOnFailureListener(onFailure)
+            }
+            .addOnFailureListener(onFailure)
+    }
+
+    // NOTE: Memantau data pesanan dan tagihan WiFi secara realtime agar update langsung terlihat tanpa perlu refresh
+    fun listenTagihanRealtime(
+        userId: String = "",
+        onUpdate: (activeServices: List<WifiOrder>, allInvoices: List<TagihanWifi>, hasPendingInstallation: Boolean, pendingStatus: String) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val targetUserId = if (userId.isNotBlank()) userId else SessionManager.userId
+        if (targetUserId.isBlank()) {
+            onUpdate(emptyList(), emptyList(), false, "")
+            return
+        }
+
+        val key = "tagihan_realtime_$targetUserId"
+        val orderRef = database.getReference(NODE_ORDER_WIFI)
+
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                // Saat ada perubahan di order_wifi, jalankan sinkronisasi tagihan
+                syncAndGetTagihan(
+                    userId = targetUserId,
+                    onSuccess = { activeServices, allInvoices, hasPending, pendingStatus ->
+                        onUpdate(activeServices, allInvoices, hasPending, pendingStatus)
+                    },
+                    onFailure = onError
+                )
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                onError(error.toException())
+            }
+        }
+
+        listenerManager.registerListener(key, orderRef, listener)
+    }
+
+    // NOTE: Menyelesaikan pembayaran tagihan WiFi tertentu dan memperbarui statusnya menjadi 'LUNAS'
+    fun payInvoice(
+        invoiceId: String,
+        metodeBayar: String = "QRIS",
+        onSuccess: (trxId: String) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        if (invoiceId.isBlank()) {
+            onFailure(Exception("ID Tagihan tidak valid"))
+            return
+        }
+
+        val now = System.currentTimeMillis()
+        val datePrefix = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date(now))
+        val trxId = "TRX-$datePrefix-${(1000..9999).random()}"
+
+        val updates = mapOf(
+            "paymentStatus" to "LUNAS",
+            "paidAt" to now,
+            "metodeBayar" to metodeBayar,
+            "trxId" to trxId
+        )
+
+        database.getReference(NODE_TAGIHAN_WIFI).child(invoiceId)
+            .updateChildren(updates)
+            .addOnSuccessListener {
+                onSuccess(trxId)
+            }
+            .addOnFailureListener(onFailure)
+    }
+
     // NOTE: Mengambil riwayat jadwal pemasangan atau perbaikan teknisi untuk ditampilkan pada InternetWifiActivity
     fun getJadwalKunjungan(
         onSuccess: (WifiOrder?) -> Unit,
@@ -305,13 +639,11 @@ class WifiController {
         val targetUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         database.getReference(NODE_ORDER_WIFI)
-            .orderByChild("userId")
-            .equalTo(targetUserId)
-            .limitToLast(1)
             .get()
             .addOnSuccessListener { snapshot ->
                 val latest = snapshot.children.mapNotNull { it.getValue(WifiOrder::class.java) }
-                    .firstOrNull()
+                    .filter { it.userId == targetUserId }
+                    .maxByOrNull { it.waktuDaftar }
                 onSuccess(latest)
             }
             .addOnFailureListener {
@@ -327,14 +659,12 @@ class WifiController {
         val targetUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         database.getReference(NODE_ORDER_WIFI)
-            .orderByChild("userId")
-            .equalTo(targetUserId)
-            .limitToLast(1)
             .get()
             .addOnSuccessListener { snapshot ->
                 val latest = snapshot.children
                     .mapNotNull { it.getValue(WifiOrder::class.java) }
-                    .firstOrNull()
+                    .filter { it.userId == targetUserId }
+                    .maxByOrNull { it.waktuDaftar }
 
                 onSuccess(latest)
             }
@@ -349,12 +679,11 @@ class WifiController {
         val targetUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
 
         database.getReference(NODE_ORDER_WIFI)
-            .orderByChild("userId")
-            .equalTo(targetUserId)
             .get()
             .addOnSuccessListener { snapshot ->
                 val list = snapshot.children
                     .mapNotNull { it.getValue(WifiOrder::class.java) }
+                    .filter { it.userId == targetUserId }
                     .sortedByDescending { it.waktuDaftar }
 
                 onSuccess(list)
@@ -509,6 +838,38 @@ class WifiController {
         }.addOnFailureListener {
             onFailure(it.message ?: "Gagal mengakses database Firebase")
         }
+    }
+
+    // NOTE: Memantau seluruh pesanan WiFi milik pelanggan tertentu secara realtime untuk StatusActivity
+    fun getOrderWifiRealtimeByUser(
+        userId: String = "",
+        onUpdate: (List<WifiOrder>) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val targetUserId = if (userId.isNotBlank()) userId else SessionManager.userId
+        if (targetUserId.isBlank()) {
+            onUpdate(emptyList())
+            return
+        }
+
+        val key = "status_wifi_$targetUserId"
+        val ref = database.getReference(NODE_ORDER_WIFI)
+
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = snapshot.children
+                    .mapNotNull { it.getValue(WifiOrder::class.java) }
+                    .filter { it.userId.equals(targetUserId, ignoreCase = true) }
+                    .sortedByDescending { it.waktuDaftar }
+                onUpdate(list)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                Log.e(TAG, "getOrderWifiRealtimeByUser error: ${error.message}")
+                onError(error.toException())
+            }
+        }
+        listenerManager.registerListener(key, ref, listener)
     }
 
     // TODO: Tambahkan integrasi webhook payment gateway resmi (Midtrans/Xendit) untuk verifikasi otomatis

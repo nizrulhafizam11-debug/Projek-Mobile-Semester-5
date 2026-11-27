@@ -247,79 +247,12 @@ class ChatController {
         listenerManager.removeAllListeners()
     }
 
-    // NOTE: Inisialisasi data seeder room chat dan riwayat percakapan antara pelanggan (U002) dan teknisi (U003)
+    // NOTE: Inisialisasi data seeder room chat (dikosongkan untuk menghindari inject data dummy)
     fun seedChatRooms(
         onSuccess: () -> Unit,
         onFailure: (String) -> Unit
     ) {
-        val ref = database.getReference("chatRooms")
-
-        ref.get().addOnSuccessListener { snap ->
-            val room2Id = generateRoomId("U002", "U003")
-
-            if (snap.child(room2Id).exists()) {
-                // NOTE: Update title jika sudah ada tapi masih menggunakan nama lama
-                ref.child(room2Id).child("title").setValue("Andi Teknisi")
-                onFailure("Data seeder chat rooms sudah ada di database.")
-                return@addOnSuccessListener
-            }
-
-            val currentTime = System.currentTimeMillis()
-            val roomRef = ref.child(room2Id)
-
-            val roomData = ChatRoom(
-                roomId = room2Id,
-                title = "Andi Teknisi",
-                statusSubtitle = "Online · Menuju lokasi Anda",
-                participants = mapOf(
-                    "U002" to true,
-                    "U003" to true
-                ),
-                lastMessage = "Siap, perkiraan sampai dalam 10 menit.",
-                lastTime = currentTime,
-                unreadCount = 0,
-                category = "Teknisi",
-                isOnline = true
-            )
-
-            roomRef.setValue(roomData).addOnSuccessListener {
-                val messagesRef = roomRef.child("messages")
-                val msg1 = ChatMessage(
-                    messageId = "MSG001",
-                    senderId = "U003",
-                    senderName = "Andi Teknisi",
-                    message = "Halo! Saya sedang menuju ke lokasi Anda untuk perbaikan laptop.",
-                    timestamp = currentTime - 300000,
-                    isRead = true
-                )
-                val msg2 = ChatMessage(
-                    messageId = "MSG002",
-                    senderId = "U002",
-                    senderName = "Budi Santoso",
-                    message = "Baik pak teknisi, saya tunggu di lobi apartemen ya.",
-                    timestamp = currentTime - 180000,
-                    isRead = true
-                )
-                val msg3 = ChatMessage(
-                    messageId = "MSG003",
-                    senderId = "U003",
-                    senderName = "Andi Teknisi",
-                    message = "Siap, perkiraan sampai dalam 10 menit.",
-                    timestamp = currentTime - 60000,
-                    isRead = true
-                )
-
-                messagesRef.child("MSG001").setValue(msg1)
-                messagesRef.child("MSG002").setValue(msg2)
-                messagesRef.child("MSG003").setValue(msg3)
-
-                onSuccess()
-            }.addOnFailureListener {
-                onFailure(it.message ?: "Gagal membuat data awal room chat")
-            }
-        }.addOnFailureListener {
-            onFailure(it.message ?: "Gagal mengakses Firebase database")
-        }
+        onSuccess()
     }
 
     // TODO: Tambahkan dukungan kirim attachment gambar screenshot kendala perangkat pada ChatActivity

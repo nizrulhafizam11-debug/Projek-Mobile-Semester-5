@@ -47,18 +47,9 @@ class ProfilActivity : BaseActivity() {
             val intent = Intent(this, PengaturanActivity::class.java)
             startActivity(intent)
         }
-        findViewById<LinearLayout>(R.id.menuRiwayat)?.setOnClickListener {
-            showToast("Menu Riwayat Pesanan")
-        }
-        findViewById<LinearLayout>(R.id.menuReward)?.setOnClickListener {
-            showToast("Menu Reward & Poin")
-        }
         findViewById<LinearLayout>(R.id.menuKeamanan)?.setOnClickListener {
             val intent = Intent(this, UpdateProfileActivity::class.java)
             startActivity(intent)
-        }
-        findViewById<LinearLayout>(R.id.menuTelepon)?.setOnClickListener {
-            showToast("Menu Nomor Telepon")
         }
 
         // Tombol Logout menampilkan dialog konfirmasi sebelum keluar

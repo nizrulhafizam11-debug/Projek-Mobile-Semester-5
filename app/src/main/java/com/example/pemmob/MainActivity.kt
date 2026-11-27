@@ -1,80 +1,311 @@
 package com.example.pemmob
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
-import android.view.ViewGroup
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import com.example.pemmob.controller.ServisController
 import com.example.pemmob.controller.SessionManager
+import com.example.pemmob.controller.WifiController
 import com.google.android.material.card.MaterialCardView
 
 class MainActivity : BaseActivity() {
 
     override fun activeNavTab() = 0
 
+    private val wifiController = WifiController()
     private val servisController = ServisController()
+
+    private var activeWifiOrder: WifiController.WifiOrder? = null
     private var activeServis: ServisController.ServisKomputer? = null
+
+    private var cachedWifiOrders: List<WifiController.WifiOrder> = emptyList()
+    private var cachedServisOrders: List<ServisController.ServisKomputer> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         setupBaseUI(R.id.rootCoordinator)
         setupClickListeners()
-        loadActiveStatus()
+        loadRealtimeActivity()
     }
 
-    // NOTE: Memuat data status pesanan servis aktif untuk ditampilkan pada kartu 'Aktivitas Terbaru' di beranda
-    private fun loadActiveStatus() {
-        servisController.getServisAktifRealtime(
-            onUpdate = { servis ->
-                if (servis != null) {
-                    activeServis = servis
-                    bindActiveStatus(servis)
-                }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val query = intent.getStringExtra("EXTRA_SEARCH_QUERY")
+        if (query != null) {
+            findViewById<EditText>(R.id.etSearch)?.setText(query)
+        }
+    }
+
+    // NOTE: Memuat data status aktivitas pesanan asli dari Firebase Realtime Database
+    private fun loadRealtimeActivity() {
+        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+
+        // Listener Realtime Order WiFi
+        wifiController.getOrderWifiRealtimeByUser(
+            userId = currentUserId,
+            onUpdate = { orders ->
+                cachedWifiOrders = orders
+                updateLatestActivity()
             },
-            onError = { /* Biarkan data default mockup jika offline */ }
+            onError = {
+                // Abaikan error jaringan agar tidak mengganggu UI lainnya
+            }
+        )
+
+        // Listener Realtime Servis Komputer
+        servisController.getAllServisRealtimeByUser(
+            userId = currentUserId,
+            onUpdate = { orders ->
+                cachedServisOrders = orders
+                updateLatestActivity()
+            },
+            onError = {
+                // Abaikan error jaringan agar tidak mengganggu UI lainnya
+            }
         )
     }
 
-    // NOTE: Menghubungkan data servis aktif dari database ke elemen teks kartu status di halaman utama
-    private fun bindActiveStatus(servis: ServisController.ServisKomputer) {
-        val btnLacak = findViewById<LinearLayout>(R.id.btnLacakStatus) ?: return
-        val cardLayout = btnLacak.parent?.parent as? ViewGroup ?: return
+    // NOTE: Menentukan aktivitas pesanan terkini yang relevan untuk ditampilkan pada kartu beranda
+    private fun updateLatestActivity() {
+        val cardAktivitas = findViewById<MaterialCardView>(R.id.cardAktivitas) ?: return
+        val layoutEmpty = findViewById<MaterialCardView>(R.id.layoutEmptyAktivitas) ?: return
 
-        // Row 0: Badge Status
-        val rowStatus = cardLayout.getChildAt(0) as? ViewGroup
-        val statusBadgeContainer = rowStatus?.getChildAt(0) as? ViewGroup
-        val tvStatusBadge = statusBadgeContainer?.getChildAt(1) as? TextView
+        // 1. Cari pesanan yang masih aktif / berjalan (belum selesai & belum batal)
+        val activeWifi = cachedWifiOrders.firstOrNull {
+            val s = it.statusPemasangan.lowercase()
+            !s.contains("selesai") && !s.contains("aktif") && !s.contains("terpasang") &&
+                    !s.contains("dibatalkan") && !s.contains("ditolak")
+        }
 
-        // Row 1: Informasi Perangkat & Kendala
-        val rowDevice = cardLayout.getChildAt(1) as? ViewGroup
-        val textContainer = rowDevice?.getChildAt(1) as? ViewGroup
-        val tvDeviceTitle = textContainer?.getChildAt(0) as? TextView
-        val tvKendala = textContainer?.getChildAt(1) as? TextView
+        val activeSrv = cachedServisOrders.firstOrNull {
+            !it.isSelesai() && !it.getDisplayStatus().contains("batal", ignoreCase = true)
+        }
 
-        // Progress bar
+        when {
+            // Jika ada pesanan servis yang aktif
+            activeSrv != null -> {
+                cardAktivitas.visibility = View.VISIBLE
+                layoutEmpty.visibility = View.GONE
+                bindServisActivity(activeSrv)
+            }
+            // Jika ada pesanan WiFi yang aktif
+            activeWifi != null -> {
+                cardAktivitas.visibility = View.VISIBLE
+                layoutEmpty.visibility = View.GONE
+                bindWifiActivity(activeWifi)
+            }
+            // Jika tidak ada pesanan aktif, tampilkan pesanan terbaru yang telah selesai (riwayat terkini)
+            cachedWifiOrders.isNotEmpty() || cachedServisOrders.isNotEmpty() -> {
+                val latestWifi = cachedWifiOrders.firstOrNull()
+                val latestSrv = cachedServisOrders.firstOrNull()
+
+                val wifiTime = latestWifi?.waktuDaftar ?: 0L
+                val srvTime = latestSrv?.tanggalMasuk ?: 0L
+
+                cardAktivitas.visibility = View.VISIBLE
+                layoutEmpty.visibility = View.GONE
+
+                if (srvTime > wifiTime && latestSrv != null) {
+                    bindServisActivity(latestSrv)
+                } else if (latestWifi != null) {
+                    bindWifiActivity(latestWifi)
+                } else if (latestSrv != null) {
+                    bindServisActivity(latestSrv)
+                }
+            }
+            // Jika user sama sekali belum pernah memesan
+            else -> {
+                cardAktivitas.visibility = View.GONE
+                layoutEmpty.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    // NOTE: Menghubungkan data aktivitas pemesanan WiFi asli ke tampilan kartu beranda
+    private fun bindWifiActivity(order: WifiController.WifiOrder) {
+        activeWifiOrder = order
+        activeServis = null
+
+        val layoutStatusBadge = findViewById<LinearLayout>(R.id.layoutStatusBadge)
+        val viewStatusDot = findViewById<View>(R.id.viewStatusDot)
+        val tvStatusBadge = findViewById<TextView>(R.id.tvStatusBadge)
+        val tvActivityTime = findViewById<TextView>(R.id.tvActivityTime)
+        val frameActivityIcon = findViewById<FrameLayout>(R.id.frameActivityIcon)
+        val ivActivityIcon = findViewById<ImageView>(R.id.ivActivityIcon)
+        val tvActivityTitle = findViewById<TextView>(R.id.tvActivityTitle)
+        val tvActivitySubtitle = findViewById<TextView>(R.id.tvActivitySubtitle)
         val progressBar = findViewById<ProgressBar>(R.id.progressBarStatus)
+        val tvProgressEstimate = findViewById<TextView>(R.id.tvProgressEstimate)
+        val tvProgressStage = findViewById<TextView>(R.id.tvProgressStage)
+        val tvBtnLacak = findViewById<TextView>(R.id.tvBtnLacak)
+
+        val status = order.statusPemasangan.trim()
+        val s = status.lowercase()
+
+        // Mapping progress
+        val progress = when {
+            s.contains("selesai") || s.contains("aktif") || s.contains("terpasang") -> 100
+            s.contains("batal") || s.contains("tolak") -> 0
+            s.contains("proses") || s.contains("pengerjaan") || s.contains("menuju") -> 80
+            s.contains("ditugaskan") -> 60
+            s.contains("diterima") || s.contains("dikonfirmasi") -> 40
+            s.contains("menunggu konfirmasi") -> 20
+            else -> 40
+        }
+
+        val displayStatus = when {
+            s.contains("selesai") || s.contains("aktif") || s.contains("terpasang") -> "Pemasangan Selesai"
+            s.contains("batal") || s.contains("tolak") -> "Pesanan Dibatalkan"
+            s.contains("proses") || s.contains("pengerjaan") || s.contains("menuju") -> "Dalam Proses Pemasangan"
+            s.contains("ditugaskan") -> "Teknisi Ditugaskan"
+            s.contains("diterima") || s.contains("dikonfirmasi") -> "Pesanan Diterima"
+            else -> status.ifBlank { "Menunggu Konfirmasi" }
+        }
+
+        // Teks Badge & Tanggal
+        tvStatusBadge?.text = displayStatus
+        val tanggal = if (order.tanggalPemasangan.isNotBlank()) {
+            order.tanggalPemasangan
+        } else if (order.waktuDaftar > 0) {
+            wifiController.formatTanggalSingkat(order.waktuDaftar)
+        } else {
+            "-"
+        }
+        tvActivityTime?.text = tanggal
+
+        // Warna badge & dot
+        when {
+            s.contains("selesai") || s.contains("aktif") || s.contains("terpasang") -> {
+                layoutStatusBadge?.setBackgroundResource(R.drawable.bg_badge_selesai)
+                tvStatusBadge?.setTextColor(Color.parseColor("#16A34A"))
+                viewStatusDot?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#16A34A"))
+            }
+            s.contains("batal") || s.contains("tolak") -> {
+                layoutStatusBadge?.setBackgroundResource(R.drawable.bg_badge_proses)
+                tvStatusBadge?.setTextColor(Color.parseColor("#DC2626"))
+                viewStatusDot?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DC2626"))
+            }
+            s.contains("proses") || s.contains("pengerjaan") || s.contains("menuju") -> {
+                layoutStatusBadge?.setBackgroundResource(R.drawable.bg_badge_proses)
+                tvStatusBadge?.setTextColor(Color.parseColor("#EA580C"))
+                viewStatusDot?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EA580C"))
+            }
+            else -> {
+                layoutStatusBadge?.setBackgroundResource(R.drawable.bg_badge_status)
+                tvStatusBadge?.setTextColor(Color.parseColor("#0D5CE5"))
+                viewStatusDot?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#0D5CE5"))
+            }
+        }
+
+        // Ikon & Judul WiFi
+        ivActivityIcon?.setImageResource(R.drawable.ic_wifi)
+        ivActivityIcon?.imageTintList = ColorStateList.valueOf(getColor(R.color.primary_blue))
+        frameActivityIcon?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EFF6FF"))
+
+        val paket = order.paketWifi.ifBlank { "Paket WiFi" }
+        tvActivityTitle?.text = "Instalasi WiFi — $paket"
+        tvActivitySubtitle?.text = if (order.alamat.isNotBlank()) "Lokasi: ${order.alamat}" else "Teknisi: Andi Teknisi"
+
+        // Progress Bar & Labels
+        progressBar?.progress = progress
+        tvProgressEstimate?.text = "Status: $displayStatus"
+        tvProgressStage?.text = "$progress%"
+        tvBtnLacak?.text = "Lihat Status WiFi"
+    }
+
+    // NOTE: Menghubungkan data aktivitas servis komputer asli ke tampilan kartu beranda
+    private fun bindServisActivity(servis: ServisController.ServisKomputer) {
+        activeServis = servis
+        activeWifiOrder = null
+
+        val layoutStatusBadge = findViewById<LinearLayout>(R.id.layoutStatusBadge)
+        val viewStatusDot = findViewById<View>(R.id.viewStatusDot)
+        val tvStatusBadge = findViewById<TextView>(R.id.tvStatusBadge)
+        val tvActivityTime = findViewById<TextView>(R.id.tvActivityTime)
+        val frameActivityIcon = findViewById<FrameLayout>(R.id.frameActivityIcon)
+        val ivActivityIcon = findViewById<ImageView>(R.id.ivActivityIcon)
+        val tvActivityTitle = findViewById<TextView>(R.id.tvActivityTitle)
+        val tvActivitySubtitle = findViewById<TextView>(R.id.tvActivitySubtitle)
+        val progressBar = findViewById<ProgressBar>(R.id.progressBarStatus)
+        val tvProgressEstimate = findViewById<TextView>(R.id.tvProgressEstimate)
+        val tvProgressStage = findViewById<TextView>(R.id.tvProgressStage)
+        val tvBtnLacak = findViewById<TextView>(R.id.tvBtnLacak)
 
         val displayStatus = servis.getDisplayStatus()
-        tvStatusBadge?.text = displayStatus
-        tvDeviceTitle?.text = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel
-        tvKendala?.text = "Keluhan: ${if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan}"
+        val s = displayStatus.lowercase()
 
-        val statusLower = displayStatus.trim().lowercase()
-        when {
-            statusLower.contains("terima") -> progressBar?.progress = 25
-            statusLower.contains("periksa") -> progressBar?.progress = 50
-            statusLower.contains("proses") || statusLower.contains("perbaikan") || statusLower.contains("menuju") -> progressBar?.progress = 75
-            statusLower.contains("selesai") || statusLower.contains("completed") -> progressBar?.progress = 100
-            else -> progressBar?.progress = 66
+        // Mapping progress
+        val progress = when {
+            s.contains("selesai") || s.contains("completed") -> 100
+            s.contains("batal") -> 0
+            s.contains("persetujuan") -> 85
+            s.contains("sedang diperbaiki") || s.contains("dikerjakan") || s.contains("proses") -> 75
+            s.contains("menuju") -> 60
+            s.contains("ditugaskan") -> 45
+            s.contains("diterima") || s.contains("pemeriksaan") -> 30
+            s.contains("tiket diterima") || s.contains("menunggu konfirmasi") -> 15
+            else -> 30
         }
+
+        // Teks Badge & Tanggal
+        tvStatusBadge?.text = displayStatus
+        tvActivityTime?.text = servis.tanggalDibuat.ifBlank { "-" }
+
+        // Warna badge & dot
+        when {
+            servis.isSelesai() -> {
+                layoutStatusBadge?.setBackgroundResource(R.drawable.bg_badge_selesai)
+                tvStatusBadge?.setTextColor(Color.parseColor("#16A34A"))
+                viewStatusDot?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#16A34A"))
+            }
+            s.contains("batal") -> {
+                layoutStatusBadge?.setBackgroundResource(R.drawable.bg_badge_proses)
+                tvStatusBadge?.setTextColor(Color.parseColor("#DC2626"))
+                viewStatusDot?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DC2626"))
+            }
+            s.contains("proses") || s.contains("perbaikan") || s.contains("dikerjakan") || s.contains("menuju") -> {
+                layoutStatusBadge?.setBackgroundResource(R.drawable.bg_badge_proses)
+                tvStatusBadge?.setTextColor(Color.parseColor("#EA580C"))
+                viewStatusDot?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EA580C"))
+            }
+            else -> {
+                layoutStatusBadge?.setBackgroundResource(R.drawable.bg_badge_status)
+                tvStatusBadge?.setTextColor(Color.parseColor("#0D5CE5"))
+                viewStatusDot?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#0D5CE5"))
+            }
+        }
+
+        // Ikon & Judul Servis
+        ivActivityIcon?.setImageResource(R.drawable.ic_computer)
+        ivActivityIcon?.imageTintList = ColorStateList.valueOf(getColor(R.color.primary_blue))
+        frameActivityIcon?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EFF6FF"))
+
+        val perangkat = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel.ifBlank { "Komputer/Laptop" }
+        tvActivityTitle?.text = "Servis — $perangkat"
+
+        val keluhan = if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan.ifBlank { "-" }
+        tvActivitySubtitle?.text = "Keluhan: $keluhan"
+
+        // Progress Bar & Labels
+        progressBar?.progress = progress
+        tvProgressEstimate?.text = "Status: $displayStatus"
+        tvProgressStage?.text = "$progress%"
+        tvBtnLacak?.text = "Lacak Status"
     }
 
     private fun setupClickListeners() {
@@ -88,18 +319,8 @@ class MainActivity : BaseActivity() {
             finish()
         }
 
-        // Search Bar
-        val etSearch = findViewById<EditText>(R.id.etSearch)
-        etSearch?.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                val q = etSearch.text.toString().trim()
-                if (q.isNotEmpty()) showToast("Mencari: $q")
-                true
-            } else false
-        }
-        findViewById<FrameLayout>(R.id.btnFilter)?.setOnClickListener {
-            showToast("Filter pencarian")
-        }
+        // Fitur Pencarian Lengkap & Realtime
+        setupSearch()
 
         // Promo Banner & Service Komputer
         val openService = {
@@ -127,6 +348,8 @@ class MainActivity : BaseActivity() {
             overridePendingTransition(0, 0)
             finish()
         }
+
+        // Tombol Lacak Status
         findViewById<LinearLayout>(R.id.btnLacakStatus)?.setOnClickListener {
             val servis = activeServis
             if (servis != null) {
@@ -146,10 +369,17 @@ class MainActivity : BaseActivity() {
                 finish()
             }
         }
+
+        // Klik kartu aktivitas langsung membuka detail / status
+        findViewById<MaterialCardView>(R.id.cardAktivitas)?.setOnClickListener {
+            findViewById<LinearLayout>(R.id.btnLacakStatus)?.performClick()
+        }
+
+        // Tombol Chat / Hubungi Teknisi
         findViewById<FrameLayout>(R.id.btnCallTeknisi)?.setOnClickListener {
             val intent = Intent(this, ChatActivity::class.java).apply {
                 putExtra("EXTRA_TITLE", "Andi Teknisi")
-                putExtra("EXTRA_SUBTITLE", "Online · Menuju lokasi Anda")
+                putExtra("EXTRA_SUBTITLE", "Online · Siap Membantu")
                 putExtra("EXTRA_IS_ONLINE", true)
             }
             startActivity(intent)
@@ -158,10 +388,188 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    // NOTE: Menangani fitur pencarian layanan secara realtime pada halaman Beranda
+    private fun setupSearch() {
+        val etSearch = findViewById<EditText>(R.id.etSearch)
+        val btnClear = findViewById<ImageView>(R.id.btnClearSearch)
+        val btnFilter = findViewById<FrameLayout>(R.id.btnFilter)
+        val btnReset = findViewById<TextView>(R.id.btnResetSearch)
+
+        etSearch?.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString()?.trim() ?: ""
+                btnClear?.visibility = if (query.isNotEmpty()) View.VISIBLE else View.GONE
+                filterServices(query)
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        btnClear?.setOnClickListener {
+            etSearch?.setText("")
+            etSearch?.clearFocus()
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(etSearch?.windowToken, 0)
+        }
+
+        btnReset?.setOnClickListener {
+            etSearch?.setText("")
+        }
+
+        btnFilter?.setOnClickListener {
+            showFilterDialog(etSearch)
+        }
+
+        val initialQuery = intent.getStringExtra("EXTRA_SEARCH_QUERY")
+        if (!initialQuery.isNullOrBlank()) {
+            etSearch?.setText(initialQuery)
+        }
+
+        etSearch?.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                val q = etSearch.text.toString().trim()
+                val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.hideSoftInputFromWindow(etSearch.windowToken, 0)
+                handleDirectSearchAction(q)
+                true
+            } else false
+        }
+    }
+
+    // NOTE: Menyaring tampilan layanan di Beranda berdasarkan kata kunci pencarian
+    private fun filterServices(query: String) {
+        val cardPromo = findViewById<FrameLayout>(R.id.cardPromo)
+        val row1 = findViewById<LinearLayout>(R.id.rowLayanan1)
+        val row2 = findViewById<LinearLayout>(R.id.rowLayanan2)
+        val cardService = findViewById<MaterialCardView>(R.id.cardServiceKomputer)
+        val cardWifi = findViewById<MaterialCardView>(R.id.cardWifiInternet)
+        val cardTagihan = findViewById<MaterialCardView>(R.id.cardTagihanWifi)
+        val cardBantuan = findViewById<MaterialCardView>(R.id.cardCekBantuan)
+        val headerAktivitas = findViewById<LinearLayout>(R.id.headerAktivitasTerbaru)
+        val cardAktivitas = findViewById<MaterialCardView>(R.id.cardAktivitas)
+        val layoutEmptyAktivitas = findViewById<MaterialCardView>(R.id.layoutEmptyAktivitas)
+        val layoutEmptySearch = findViewById<LinearLayout>(R.id.layoutEmptySearch)
+        val tvEmptyDesc = findViewById<TextView>(R.id.tvEmptySearchDesc)
+
+        if (query.isEmpty()) {
+            cardPromo?.visibility = View.VISIBLE
+            row1?.visibility = View.VISIBLE
+            cardService?.visibility = View.VISIBLE
+            cardWifi?.visibility = View.VISIBLE
+            row2?.visibility = View.VISIBLE
+            cardTagihan?.visibility = View.VISIBLE
+            cardBantuan?.visibility = View.VISIBLE
+            headerAktivitas?.visibility = View.VISIBLE
+            layoutEmptySearch?.visibility = View.GONE
+            updateLatestActivity()
+            return
+        }
+
+        val q = query.lowercase()
+
+        val matchServis = listOf("servis", "service", "komputer", "laptop", "pc", "hardware", "perbaikan", "rusak", "cpu", "ram", "layar", "keyboard", "pasta", "install")
+            .any { it.contains(q) || q.contains(it) }
+
+        val matchWifi = listOf("wifi", "internet", "pasang", "baru", "paket", "fiber", "jaringan", "speed", "mbps", "router", "modem")
+            .any { it.contains(q) || q.contains(it) }
+
+        val matchTagihan = listOf("tagihan", "bayar", "pembayaran", "iuran", "billing", "invoice", "rekening", "lunas")
+            .any { it.contains(q) || q.contains(it) }
+
+        val matchBantuan = listOf("bantuan", "help", "cs", "cek", "diagnosis", "mandiri", "solusi", "dukungan", "keluhan", "panduan")
+            .any { it.contains(q) || q.contains(it) }
+
+        val matchPromo = listOf("promo", "diskon", "spesial", "antar jemput", "gratis")
+            .any { it.contains(q) || q.contains(it) }
+
+        val matchStatus = listOf("status", "lacak", "pesanan", "riwayat", "progres")
+            .any { it.contains(q) || q.contains(it) }
+
+        val matchChat = listOf("chat", "teknisi", "andi", "pesan")
+            .any { it.contains(q) || q.contains(it) }
+
+        cardService?.visibility = if (matchServis) View.VISIBLE else View.GONE
+        cardWifi?.visibility = if (matchWifi) View.VISIBLE else View.GONE
+        row1?.visibility = if (matchServis || matchWifi) View.VISIBLE else View.GONE
+
+        cardTagihan?.visibility = if (matchTagihan) View.VISIBLE else View.GONE
+        cardBantuan?.visibility = if (matchBantuan) View.VISIBLE else View.GONE
+        row2?.visibility = if (matchTagihan || matchBantuan) View.VISIBLE else View.GONE
+
+        cardPromo?.visibility = if (matchPromo || matchServis) View.VISIBLE else View.GONE
+
+        val hasAnyServiceMatch = matchServis || matchWifi || matchTagihan || matchBantuan || matchPromo || matchStatus || matchChat
+
+        if (hasAnyServiceMatch) {
+            layoutEmptySearch?.visibility = View.GONE
+            headerAktivitas?.visibility = if (matchStatus || matchWifi || matchServis) View.VISIBLE else View.GONE
+            if (!matchStatus && !matchWifi && !matchServis) {
+                cardAktivitas?.visibility = View.GONE
+                layoutEmptyAktivitas?.visibility = View.GONE
+            }
+        } else {
+            layoutEmptySearch?.visibility = View.VISIBLE
+            tvEmptyDesc?.text = "Tidak ada layanan yang cocok dengan \"$query\"."
+            headerAktivitas?.visibility = View.GONE
+            cardAktivitas?.visibility = View.GONE
+            layoutEmptyAktivitas?.visibility = View.GONE
+        }
+    }
+
+    // NOTE: Membuka halaman layanan secara langsung jika pencarian tepat mengarah ke suatu fitur
+    private fun handleDirectSearchAction(query: String) {
+        val q = query.lowercase()
+        when {
+            listOf("servis", "service", "komputer", "laptop", "pc", "perbaikan", "hardware").any { q.contains(it) } -> {
+                startActivity(Intent(this, ServiceKomputerActivity::class.java))
+            }
+            listOf("wifi", "internet", "pasang", "paket", "fiber").any { q.contains(it) } -> {
+                startActivity(Intent(this, InternetWifiActivity::class.java))
+            }
+            listOf("tagihan", "bayar", "iuran", "billing").any { q.contains(it) } -> {
+                startActivity(Intent(this, TagihanWifiActivity::class.java))
+            }
+            listOf("bantuan", "help", "cs", "diagnosis").any { q.contains(it) } -> {
+                startActivity(Intent(this, CekBantuanActivity::class.java))
+            }
+            listOf("chat", "teknisi", "andi", "pesan").any { q.contains(it) } -> {
+                startActivity(Intent(this, DaftarChatActivity::class.java))
+            }
+            listOf("status", "lacak", "pesanan", "riwayat").any { q.contains(it) } -> {
+                startActivity(Intent(this, StatusActivity::class.java))
+            }
+        }
+    }
+
+    // NOTE: Menampilkan dialog filter kategori layanan untuk mempercepat pencarian
+    private fun showFilterDialog(etSearch: EditText?) {
+        val options = arrayOf(
+            "Semua Layanan",
+            "Service Komputer",
+            "WiFi Internet",
+            "Tagihan WiFi",
+            "Cek & Bantuan"
+        )
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("Pilih Filter Layanan")
+            .setItems(options) { dialog, which ->
+                when (which) {
+                    0 -> etSearch?.setText("")
+                    1 -> etSearch?.setText("Service Komputer")
+                    2 -> etSearch?.setText("WiFi Internet")
+                    3 -> etSearch?.setText("Tagihan WiFi")
+                    4 -> etSearch?.setText("Cek & Bantuan")
+                }
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
-        servisController.removeListener("servis_aktif_$currentUserId")
+        wifiController.removeListener("status_wifi_$currentUserId")
+        servisController.removeListener("status_servis_$currentUserId")
     }
 
     private fun showToast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
