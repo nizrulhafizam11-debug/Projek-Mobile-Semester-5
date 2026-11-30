@@ -31,6 +31,7 @@ class ServisController {
     }
 
     private val listenerManager = FirebaseHelper.ListenerManager()
+    private val notifikasiController by lazy { NotifikasiController() }
 
     /**
      * Model data yang merepresentasikan informasi pengajuan servis komputer pelanggan.
@@ -234,6 +235,12 @@ class ServisController {
                     .setValue(data)
                     .addOnSuccessListener {
                         Log.d(TAG, "insert servis success id=$idGen tiket=$idTiketFormatted")
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Pengajuan Servis Diterima",
+                            isi = "Tiket servis $idTiketFormatted untuk $perangkat telah dibuat.",
+                            kategori = "Servis",
+                            userId = currentUserId
+                        )
                         onSuccess(idTiketFormatted)
                     }
                     .addOnFailureListener { e ->
@@ -261,7 +268,15 @@ class ServisController {
             database.getReference(NODE_SERVIS)
                 .child(servis.idServis)
                 .setValue(toSave)
-                .addOnSuccessListener { onSuccess(toSave.idTiket) }
+                .addOnSuccessListener {
+                    notifikasiController.kirimNotifikasi(
+                        judul = "Pengajuan Servis Diterima",
+                        isi = "Tiket servis ${toSave.idTiket} untuk ${toSave.perangkat} telah dibuat.",
+                        kategori = "Servis",
+                        userId = currentUserId
+                    )
+                    onSuccess(toSave.idTiket)
+                }
                 .addOnFailureListener(onFailure)
             return
         }
@@ -285,7 +300,15 @@ class ServisController {
                 database.getReference(NODE_SERVIS)
                     .child(idGen)
                     .setValue(toSave)
-                    .addOnSuccessListener { onSuccess(idTiketFormatted) }
+                    .addOnSuccessListener {
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Pengajuan Servis Diterima",
+                            isi = "Tiket servis $idTiketFormatted untuk ${toSave.perangkat} telah dibuat.",
+                            kategori = "Servis",
+                            userId = currentUserId
+                        )
+                        onSuccess(idTiketFormatted)
+                    }
                     .addOnFailureListener(onFailure)
             },
             onFailure = onFailure
@@ -621,7 +644,19 @@ class ServisController {
             .child(cleanId)
             .child("statusServis")
             .setValue(statusBaru)
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                database.getReference(NODE_SERVIS).child(cleanId).child("userId")
+                    .get().addOnSuccessListener { snap ->
+                        val uid = snap.getValue(String::class.java).orEmpty()
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Update Status Servis",
+                            isi = "Status tiket #$cleanId diperbarui menjadi: $statusBaru.",
+                            kategori = "Servis",
+                            userId = uid
+                        )
+                    }
+                onSuccess()
+            }
             .addOnFailureListener(onFailure)
     }
 
@@ -658,7 +693,19 @@ class ServisController {
         database.getReference(NODE_SERVIS)
             .child(cleanId)
             .updateChildren(updates)
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                database.getReference(NODE_SERVIS).child(cleanId).child("userId")
+                    .get().addOnSuccessListener { snap ->
+                        val uid = snap.getValue(String::class.java).orEmpty()
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Servis Komputer Selesai",
+                            isi = "Servis tiket #$cleanId telah selesai: $hasilServis",
+                            kategori = "Servis",
+                            userId = uid
+                        )
+                    }
+                onSuccess()
+            }
             .addOnFailureListener(onFailure)
     }
 

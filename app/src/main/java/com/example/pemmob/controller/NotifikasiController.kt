@@ -24,16 +24,38 @@ class NotifikasiController {
 
     private val listenerManager = FirebaseHelper.ListenerManager()
 
+    @IgnoreExtraProperties
     data class Notifikasi(
         var idNotif: String = "",
         var userId: String = "",
         var judul: String = "",
         var isi: String = "",
         var timestamp: Long = 0L,
+        @get:PropertyName("isRead")
+        @set:PropertyName("isRead")
         var isRead: Boolean = false,
         var kategori: String = "Servis",
-        var waktuFormat: String = "10:30 WIB"
+        var waktuFormat: String = ""
     )
+
+    // NOTE: Helper ringkas untuk mengirim notifikasi baru dari controller fitur lain
+    fun kirimNotifikasi(
+        judul: String,
+        isi: String,
+        kategori: String = "Sistem",
+        userId: String = "",
+        onSuccess: () -> Unit = {},
+        onFailure: (Exception) -> Unit = {}
+    ) {
+        val notif = Notifikasi(
+            userId = userId,
+            judul = judul,
+            isi = isi,
+            kategori = kategori,
+            isRead = false
+        )
+        insertNotifikasi(notif, onSuccess, onFailure)
+    }
 
     // NOTE: Menyimpan notifikasi baru ke Firebase dengan penomoran otomatis (N001, dst) dan waktu terformat
     fun insertNotifikasi(
@@ -105,7 +127,11 @@ class NotifikasiController {
             .get()
             .addOnSuccessListener { snapshot ->
                 val list = snapshot.children
-                    .mapNotNull { it.getValue(Notifikasi::class.java) }
+                    .mapNotNull { child ->
+                        child.getValue(Notifikasi::class.java)?.apply {
+                            if (idNotif.isBlank()) idNotif = child.key ?: ""
+                        }
+                    }
                     .sortedByDescending { it.timestamp }
 
                 onSuccess(list)
@@ -129,7 +155,11 @@ class NotifikasiController {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val list = snapshot.children
-                    .mapNotNull { it.getValue(Notifikasi::class.java) }
+                    .mapNotNull { child ->
+                        child.getValue(Notifikasi::class.java)?.apply {
+                            if (idNotif.isBlank()) idNotif = child.key ?: ""
+                        }
+                    }
                     .filter { it.userId == targetUserId }
                     .sortedByDescending { it.timestamp }
 
@@ -187,6 +217,24 @@ class NotifikasiController {
             .child(idNotif)
             .child("isRead")
             .setValue(true)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener(onFailure)
+    }
+
+    // NOTE: Menghapus satu notifikasi spesifik dari Firebase Realtime Database
+    fun deleteNotifikasi(
+        idNotif: String,
+        onSuccess: () -> Unit = {},
+        onFailure: (Exception) -> Unit = {}
+    ) {
+        if (idNotif.isBlank()) {
+            onFailure(Exception("ID notifikasi tidak valid"))
+            return
+        }
+
+        database.getReference(NODE_NOTIFIKASI)
+            .child(idNotif)
+            .removeValue()
             .addOnSuccessListener { onSuccess() }
             .addOnFailureListener(onFailure)
     }

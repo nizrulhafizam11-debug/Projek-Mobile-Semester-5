@@ -20,6 +20,7 @@ class KeluhanController {
     }
 
     private val listenerManager = FirebaseHelper.ListenerManager()
+    private val notifikasiController by lazy { NotifikasiController() }
 
     data class KeluhanWifi(
         var idKeluhan: String = "",
@@ -84,6 +85,12 @@ class KeluhanController {
                     .setValue(data)
                     .addOnSuccessListener {
                         Log.d(TAG, "insert keluhan success id=$keluhanId")
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Laporan Kendala Diterima",
+                            isi = "Laporan kendala $keluhanId (${data.kategori}) sedang diproses tim teknis.",
+                            kategori = "WiFi",
+                            userId = currentUserId
+                        )
                         onSuccess(keluhanId)
                     }
                     .addOnFailureListener {
@@ -195,7 +202,19 @@ class KeluhanController {
             .child(idKeluhan)
             .child("status")
             .setValue(status)
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                database.getReference(NODE_KELUHAN).child(idKeluhan).child("userId")
+                    .get().addOnSuccessListener { snap ->
+                        val uid = snap.getValue(String::class.java).orEmpty()
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Update Laporan Kendala",
+                            isi = "Status laporan kendala $idKeluhan diperbarui menjadi: $status.",
+                            kategori = "WiFi",
+                            userId = uid
+                        )
+                    }
+                onSuccess()
+            }
             .addOnFailureListener(onFailure)
     }
 

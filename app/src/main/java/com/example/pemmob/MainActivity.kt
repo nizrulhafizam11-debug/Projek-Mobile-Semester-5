@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import com.example.pemmob.controller.NotifikasiController
 import com.example.pemmob.controller.ServisController
 import com.example.pemmob.controller.SessionManager
 import com.example.pemmob.controller.WifiController
@@ -27,6 +28,7 @@ class MainActivity : BaseActivity() {
 
     private val wifiController = WifiController()
     private val servisController = ServisController()
+    private val notifikasiController = NotifikasiController()
 
     private var activeWifiOrder: WifiController.WifiOrder? = null
     private var activeServis: ServisController.ServisKomputer? = null
@@ -73,6 +75,19 @@ class MainActivity : BaseActivity() {
             onUpdate = { orders ->
                 cachedServisOrders = orders
                 updateLatestActivity()
+            },
+            onError = {
+                // Abaikan error jaringan agar tidak mengganggu UI lainnya
+            }
+        )
+
+        // Listener Realtime Badge Notifikasi
+        val viewNotifBadge = findViewById<View>(R.id.viewNotificationBadge)
+        notifikasiController.getNotifikasiRealtime(
+            userId = currentUserId,
+            onUpdate = { list ->
+                val hasUnread = list.any { !it.isRead }
+                viewNotifBadge?.visibility = if (hasUnread) View.VISIBLE else View.GONE
             },
             onError = {
                 // Abaikan error jaringan agar tidak mengganggu UI lainnya
@@ -570,6 +585,7 @@ class MainActivity : BaseActivity() {
         val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
         wifiController.removeListener("status_wifi_$currentUserId")
         servisController.removeListener("status_servis_$currentUserId")
+        notifikasiController.removeAllListeners()
     }
 
     private fun showToast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
