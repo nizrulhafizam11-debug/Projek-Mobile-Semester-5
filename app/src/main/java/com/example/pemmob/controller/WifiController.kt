@@ -26,6 +26,7 @@ class WifiController {
     }
 
     private val listenerManager = FirebaseHelper.ListenerManager()
+    private val notifikasiController by lazy { NotifikasiController() }
 
     @IgnoreExtraProperties
     data class TagihanWifi(
@@ -235,6 +236,12 @@ class WifiController {
                     .setValue(order)
                     .addOnSuccessListener {
                         Log.d(TAG, "createOrder success id=$idOrder, tagihan=$tagihanId")
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Pesanan WiFi Dibuat",
+                            isi = "Pesanan $jenisLayanan paket $paketWifi ($idOrder) berhasil dibuat.",
+                            kategori = "WiFi",
+                            userId = targetUserId
+                        )
                         onSuccess(idOrder)
                     }
                     .addOnFailureListener(onFailure)
@@ -260,7 +267,15 @@ class WifiController {
             database.getReference(NODE_ORDER_WIFI)
                 .child(order.idOrder)
                 .setValue(toSave)
-                .addOnSuccessListener { onSuccess(order.idOrder) }
+                .addOnSuccessListener {
+                    notifikasiController.kirimNotifikasi(
+                        judul = "Pesanan WiFi Dibuat",
+                        isi = "Pesanan ${toSave.jenisLayanan} paket ${toSave.paketWifi} (${order.idOrder}) berhasil dibuat.",
+                        kategori = "WiFi",
+                        userId = targetUserId
+                    )
+                    onSuccess(order.idOrder)
+                }
                 .addOnFailureListener(onFailure)
             return
         }
@@ -283,7 +298,15 @@ class WifiController {
                 database.getReference(NODE_ORDER_WIFI)
                     .child(idOrder)
                     .setValue(toSave)
-                    .addOnSuccessListener { onSuccess(idOrder) }
+                    .addOnSuccessListener {
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Pesanan WiFi Dibuat",
+                            isi = "Pesanan ${toSave.jenisLayanan} paket ${toSave.paketWifi} ($idOrder) berhasil dibuat.",
+                            kategori = "WiFi",
+                            userId = targetUserId
+                        )
+                        onSuccess(idOrder)
+                    }
                     .addOnFailureListener(onFailure)
             },
             onFailure = onFailure
@@ -346,7 +369,18 @@ class WifiController {
         )
 
         ref.updateChildren(updates)
-            .addOnSuccessListener { onSuccess(trxId) }
+            .addOnSuccessListener {
+                ref.child("userId").get().addOnSuccessListener { snap ->
+                    val uid = snap.getValue(String::class.java).orEmpty()
+                    notifikasiController.kirimNotifikasi(
+                        judul = "Pembayaran WiFi Berhasil",
+                        isi = "Pembayaran order WiFi $idOrder via $metodeBayar berhasil ($trxId).",
+                        kategori = "Tagihan",
+                        userId = uid
+                    )
+                }
+                onSuccess(trxId)
+            }
             .addOnFailureListener(onFailure)
     }
 
@@ -626,6 +660,16 @@ class WifiController {
         database.getReference(NODE_TAGIHAN_WIFI).child(invoiceId)
             .updateChildren(updates)
             .addOnSuccessListener {
+                database.getReference(NODE_TAGIHAN_WIFI).child(invoiceId).child("customerId")
+                    .get().addOnSuccessListener { snap ->
+                        val uid = snap.getValue(String::class.java).orEmpty()
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Tagihan WiFi Lunas",
+                            isi = "Pembayaran tagihan WiFi $invoiceId via $metodeBayar berhasil ($trxId).",
+                            kategori = "Tagihan",
+                            userId = uid
+                        )
+                    }
                 onSuccess(trxId)
             }
             .addOnFailureListener(onFailure)
@@ -732,7 +776,19 @@ class WifiController {
             .child(idOrder)
             .child("statusPemasangan")
             .setValue(statusPemasanganBaru)
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                database.getReference(NODE_ORDER_WIFI).child(idOrder).child("userId")
+                    .get().addOnSuccessListener { snap ->
+                        val uid = snap.getValue(String::class.java).orEmpty()
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Update Status WiFi",
+                            isi = "Status pemasangan WiFi $idOrder diperbarui menjadi: $statusPemasanganBaru.",
+                            kategori = "WiFi",
+                            userId = uid
+                        )
+                    }
+                onSuccess()
+            }
             .addOnFailureListener(onFailure)
     }
 

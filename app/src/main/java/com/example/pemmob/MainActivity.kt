@@ -1,9 +1,14 @@
 package com.example.pemmob
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -16,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import com.example.pemmob.controller.NotifikasiController
 import com.example.pemmob.controller.ServisController
 import com.example.pemmob.controller.SessionManager
 import com.example.pemmob.controller.WifiController
@@ -27,6 +33,11 @@ class MainActivity : BaseActivity() {
 
     private val wifiController = WifiController()
     private val servisController = ServisController()
+    private val notifikasiController = NotifikasiController()
+
+    private val requestNotifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
 
     private var activeWifiOrder: WifiController.WifiOrder? = null
     private var activeServis: ServisController.ServisKomputer? = null
@@ -38,8 +49,23 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         setupBaseUI(R.id.rootCoordinator)
+        notifikasiController.ensureNotificationChannel(this)
+        requestNotificationPermissionIfNeeded()
         setupClickListeners()
         loadRealtimeActivity()
+    }
+
+    // NOTE: Meminta izin runtime POST_NOTIFICATIONS pada Android 13+ (API 33+)
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                requestNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -59,6 +85,17 @@ class MainActivity : BaseActivity() {
         wifiController.getOrderWifiRealtimeByUser(
             userId = currentUserId,
             onUpdate = { orders ->
+                orders.forEach { order ->
+                    notifikasiController.checkAndNotifyStatusChange(
+                        context = applicationContext,
+                        userId = currentUserId,
+                        itemId = order.idOrder,
+                        newStatus = order.statusPemasangan,
+                        judul = "Status WiFi Diperbarui",
+                        isi = "Pesanan WiFi ${order.idOrder} (${order.paketWifi.ifBlank { "WiFi" }}) sekarang: ${order.statusPemasangan}.",
+                        kategori = "WiFi"
+                    )
+                }
                 cachedWifiOrders = orders
                 updateLatestActivity()
             },
@@ -71,8 +108,35 @@ class MainActivity : BaseActivity() {
         servisController.getAllServisRealtimeByUser(
             userId = currentUserId,
             onUpdate = { orders ->
+                orders.forEach { servis ->
+                    val statusTerkini = servis.getDisplayStatus()
+                    val namaPerangkat = servis.perangkat.ifBlank { servis.merekModel.ifBlank { "Komputer" } }
+                    notifikasiController.checkAndNotifyStatusChange(
+                        context = applicationContext,
+                        userId = currentUserId,
+                        itemId = servis.idServis.ifBlank { servis.idTiket },
+                        newStatus = statusTerkini,
+                        judul = "Status Servis Diperbarui",
+                        isi = "Tiket servis ${servis.idTiket} ($namaPerangkat) sekarang: $statusTerkini.",
+                        kategori = "Servis"
+                    )
+                }
                 cachedServisOrders = orders
                 updateLatestActivity()
+            },
+            onError = {
+                // Abaikan error jaringan agar tidak mengganggu UI lainnya
+            }
+        )
+
+        // Listener Realtime Badge Notifikasi & Push Lokal Status Bar
+        val viewNotifBadge = findViewById<View>(R.id.viewNotificationBadge)
+        notifikasiController.getNotifikasiRealtime(
+            userId = currentUserId,
+            context = applicationContext,
+            onUpdate = { list ->
+                val hasUnread = list.any { !it.isRead }
+                viewNotifBadge?.visibility = if (hasUnread) View.VISIBLE else View.GONE
             },
             onError = {
                 // Abaikan error jaringan agar tidak mengganggu UI lainnya
@@ -315,7 +379,7 @@ class MainActivity : BaseActivity() {
         }
         findViewById<FrameLayout>(R.id.btnTopProfile)?.setOnClickListener {
             startActivity(Intent(this, ProfilActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
             finish()
         }
 
@@ -345,7 +409,7 @@ class MainActivity : BaseActivity() {
         // Aktivitas Terbaru -> Navigasi ke StatusActivity atau Tracker
         findViewById<TextView>(R.id.tvLihatSemua)?.setOnClickListener {
             startActivity(Intent(this, StatusActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
             finish()
         }
 
@@ -365,7 +429,7 @@ class MainActivity : BaseActivity() {
                 startActivity(intent)
             } else {
                 startActivity(Intent(this, StatusActivity::class.java))
-                overridePendingTransition(0, 0)
+                applyTransition(0, 0)
                 finish()
             }
         }
@@ -383,8 +447,18 @@ class MainActivity : BaseActivity() {
                 putExtra("EXTRA_IS_ONLINE", true)
             }
             startActivity(intent)
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
             finish()
+        }
+    }
+
+    private fun applyTransition(enterAnim: Int, exitAnim: Int, isClose: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val type = if (isClose) OVERRIDE_TRANSITION_CLOSE else OVERRIDE_TRANSITION_OPEN
+            overrideActivityTransition(type, enterAnim, exitAnim)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(enterAnim, exitAnim)
         }
     }
 
@@ -570,6 +644,7 @@ class MainActivity : BaseActivity() {
         val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
         wifiController.removeListener("status_wifi_$currentUserId")
         servisController.removeListener("status_servis_$currentUserId")
+        notifikasiController.removeAllListeners()
     }
 
     private fun showToast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()

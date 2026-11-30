@@ -2,6 +2,7 @@ package com.example.pemmob
 
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -10,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import com.example.pemmob.controller.NotifikasiController
 import com.example.pemmob.controller.ServisController
 import com.example.pemmob.controller.SessionManager
 import com.example.pemmob.controller.WifiController
@@ -22,6 +24,7 @@ class StatusActivity : BaseActivity() {
 
     private val wifiController = WifiController()
     private val servisController = ServisController()
+    private val notifikasiController = NotifikasiController()
 
     private var currentTab = TAB_WIFI
 
@@ -102,7 +105,7 @@ class StatusActivity : BaseActivity() {
 
     private fun setupClickListeners() {
         findViewById<FrameLayout>(R.id.btnNotifStatus)?.setOnClickListener {
-            showToast("Notifikasi dibuka")
+            startActivity(Intent(this, NotifikasiActivity::class.java))
         }
 
         findViewById<MaterialButton>(R.id.btnPesanWifiBaru)?.setOnClickListener {
@@ -132,6 +135,17 @@ class StatusActivity : BaseActivity() {
         wifiController.getOrderWifiRealtimeByUser(
             userId = currentUserId,
             onUpdate = { orders ->
+                orders.forEach { order ->
+                    notifikasiController.checkAndNotifyStatusChange(
+                        context = applicationContext,
+                        userId = currentUserId,
+                        itemId = order.idOrder,
+                        newStatus = order.statusPemasangan,
+                        judul = "Status WiFi Diperbarui",
+                        isi = "Pesanan WiFi ${order.idOrder} (${order.paketWifi.ifBlank { "WiFi" }}) sekarang: ${order.statusPemasangan}.",
+                        kategori = "WiFi"
+                    )
+                }
                 wifiOrders = orders
                 wifiLoaded = true
                 wifiError = false
@@ -149,6 +163,19 @@ class StatusActivity : BaseActivity() {
         servisController.getAllServisRealtimeByUser(
             userId = currentUserId,
             onUpdate = { orders ->
+                orders.forEach { servis ->
+                    val statusTerkini = servis.getDisplayStatus()
+                    val namaPerangkat = servis.perangkat.ifBlank { servis.merekModel.ifBlank { "Komputer" } }
+                    notifikasiController.checkAndNotifyStatusChange(
+                        context = applicationContext,
+                        userId = currentUserId,
+                        itemId = servis.idServis.ifBlank { servis.idTiket },
+                        newStatus = statusTerkini,
+                        judul = "Status Servis Diperbarui",
+                        isi = "Tiket servis ${servis.idTiket} ($namaPerangkat) sekarang: $statusTerkini.",
+                        kategori = "Servis"
+                    )
+                }
                 servisOrders = orders
                 servisLoaded = true
                 servisError = false
@@ -313,7 +340,7 @@ class StatusActivity : BaseActivity() {
 
         btnChat?.setOnClickListener {
             startActivity(Intent(this, ChatActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
         }
     }
 
@@ -378,7 +405,7 @@ class StatusActivity : BaseActivity() {
         btnChat?.setOnClickListener {
             dialog.dismiss()
             startActivity(Intent(this, ChatActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
         }
 
         dialog.setContentView(view)
@@ -484,7 +511,17 @@ class StatusActivity : BaseActivity() {
 
         btnChat?.setOnClickListener {
             startActivity(Intent(this, ChatActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
+        }
+    }
+
+    private fun applyTransition(enterAnim: Int, exitAnim: Int, isClose: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val type = if (isClose) OVERRIDE_TRANSITION_CLOSE else OVERRIDE_TRANSITION_OPEN
+            overrideActivityTransition(type, enterAnim, exitAnim)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(enterAnim, exitAnim)
         }
     }
 

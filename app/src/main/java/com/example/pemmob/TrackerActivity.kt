@@ -13,22 +13,26 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.pemmob.controller.NotifikasiController
 import com.example.pemmob.controller.ServisController
+import com.example.pemmob.controller.SessionManager
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 
 class TrackerActivity : AppCompatActivity() {
 
     private val servisController = ServisController()
+    private val notifikasiController = NotifikasiController()
     private var currentTiketId: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_tracker)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
 
@@ -65,9 +69,20 @@ class TrackerActivity : AppCompatActivity() {
                 onUpdate = { servis ->
                     if (servis != null) {
                         val statusToUse = servis.getDisplayStatus()
+                        val uid = servis.userId.ifBlank { SessionManager.userId.ifBlank { "U002" } }
+                        val namaPerangkat = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel.ifBlank { "Komputer" }
+                        notifikasiController.checkAndNotifyStatusChange(
+                            context = applicationContext,
+                            userId = uid,
+                            itemId = servis.idServis.ifBlank { servis.idTiket },
+                            newStatus = statusToUse,
+                            judul = "Status Servis Diperbarui",
+                            isi = "Tiket servis ${servis.idTiket} ($namaPerangkat) sekarang: $statusToUse.",
+                            kategori = "Servis"
+                        )
                         bindTiketData(
                             id = servis.idTiket,
-                            perangkat = if (servis.perangkat.isNotBlank()) servis.perangkat else servis.merekModel,
+                            perangkat = namaPerangkat,
                             kendala = if (servis.kendala.isNotBlank()) servis.kendala else servis.keluhanKerusakan,
                             metode = servis.metode,
                             tanggal = servis.tanggalDibuat,
@@ -175,7 +190,32 @@ class TrackerActivity : AppCompatActivity() {
         val statusLower = currentStatus.trim().lowercase()
 
         when {
-            statusLower == "tiket diterima" || statusLower == "diterima" -> {
+            statusLower.contains("batal") || statusLower.contains("tolak") -> {
+                val colorDanger = Color.parseColor("#DC2626")
+                tvHeaderStatusBadge?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
+                tvHeaderStatusBadge?.setTextColor(colorDanger)
+
+                circle1?.backgroundTintList = ColorStateList.valueOf(colorDanger)
+                icon1?.setImageResource(R.drawable.ic_close)
+                icon1?.imageTintList = ColorStateList.valueOf(Color.WHITE)
+                line1?.backgroundTintList = ColorStateList.valueOf(colorNeutral)
+                tvTitle1?.setTextColor(colorDanger)
+
+                circle2?.backgroundTintList = ColorStateList.valueOf(colorNeutral)
+                icon2?.imageTintList = ColorStateList.valueOf(textMuted)
+                line2?.backgroundTintList = ColorStateList.valueOf(colorNeutral)
+                tvTitle2?.setTextColor(textMuted)
+
+                circle3?.backgroundTintList = ColorStateList.valueOf(colorNeutral)
+                icon3?.imageTintList = ColorStateList.valueOf(textMuted)
+                line3?.backgroundTintList = ColorStateList.valueOf(colorNeutral)
+                tvTitle3?.setTextColor(textMuted)
+
+                circle4?.backgroundTintList = ColorStateList.valueOf(colorNeutral)
+                icon4?.imageTintList = ColorStateList.valueOf(textMuted)
+                tvTitle4?.setTextColor(textMuted)
+            }
+            statusLower == "tiket diterima" || statusLower == "diterima" || statusLower.contains("menunggu konfirmasi") -> {
                 tvHeaderStatusBadge?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EBF2FE"))
                 tvHeaderStatusBadge?.setTextColor(colorPrimary)
 
@@ -201,7 +241,7 @@ class TrackerActivity : AppCompatActivity() {
                 icon4?.imageTintList = ColorStateList.valueOf(textMuted)
                 tvTitle4?.setTextColor(textMuted)
             }
-            statusLower == "menunggu pemeriksaan" || statusLower.contains("pemeriksaan") -> {
+            statusLower == "menunggu pemeriksaan" || statusLower.contains("pemeriksaan") || statusLower.contains("ditugaskan") -> {
                 tvHeaderStatusBadge?.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EBF2FE"))
                 tvHeaderStatusBadge?.setTextColor(colorPrimary)
 
@@ -311,7 +351,6 @@ class TrackerActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        val cleanId = currentTiketId.removePrefix("#")
-        servisController.removeListener("servis_detail_$cleanId")
+        servisController.removeAllListeners()
     }
 }

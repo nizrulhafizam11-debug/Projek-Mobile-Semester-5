@@ -147,12 +147,14 @@
                         android:src="@drawable/ic_bell" />
 
                     <View
+                        android:id="@+id/viewNotificationBadge"
                         android:layout_width="10dp"
                         android:layout_height="10dp"
                         android:layout_gravity="top|end"
                         android:layout_marginTop="9dp"
                         android:layout_marginEnd="9dp"
-                        android:background="@drawable/bg_circle_red" />
+                        android:background="@drawable/bg_circle_red"
+                        android:visibility="gone" />
                 </FrameLayout>
             </LinearLayout>
 

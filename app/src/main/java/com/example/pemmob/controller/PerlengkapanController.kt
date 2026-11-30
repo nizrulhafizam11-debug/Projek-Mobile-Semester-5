@@ -22,6 +22,7 @@ class PerlengkapanController {
     }
 
     private val listenerManager = FirebaseHelper.ListenerManager()
+    private val notifikasiController by lazy { NotifikasiController() }
 
     data class Transaksi(
         var userId: String = "",
@@ -75,6 +76,12 @@ class PerlengkapanController {
                     .setValue(transaksiBaru)
                     .addOnSuccessListener {
                         Log.d(TAG, "insertLogTransaksi success id=$transaksiId")
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Pesanan Perlengkapan Dibuat",
+                            isi = "Transaksi $transaksiId (${produk.size} item) berhasil dibuat dan sedang diproses.",
+                            kategori = "Tagihan",
+                            userId = currentUserId
+                        )
                         onSuccess()
                     }
                     .addOnFailureListener {
@@ -167,7 +174,19 @@ class PerlengkapanController {
             .child(idTransaksi)
             .child("status")
             .setValue(statusBaru)
-            .addOnSuccessListener { onSuccess() }
+            .addOnSuccessListener {
+                database.getReference(NODE_TRANSAKSI).child(idTransaksi).child("userId")
+                    .get().addOnSuccessListener { snap ->
+                        val uid = snap.getValue(String::class.java).orEmpty()
+                        notifikasiController.kirimNotifikasi(
+                            judul = "Update Pesanan Perlengkapan",
+                            isi = "Status pesanan $idTransaksi diperbarui menjadi: $statusBaru.",
+                            kategori = "Tagihan",
+                            userId = uid
+                        )
+                    }
+                onSuccess()
+            }
             .addOnFailureListener(onFailure)
     }
 
