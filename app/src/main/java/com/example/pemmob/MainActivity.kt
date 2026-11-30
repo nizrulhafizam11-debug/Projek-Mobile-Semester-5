@@ -379,7 +379,7 @@ class MainActivity : BaseActivity() {
         }
         findViewById<FrameLayout>(R.id.btnTopProfile)?.setOnClickListener {
             startActivity(Intent(this, ProfilActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
             finish()
         }
 
@@ -409,7 +409,7 @@ class MainActivity : BaseActivity() {
         // Aktivitas Terbaru -> Navigasi ke StatusActivity atau Tracker
         findViewById<TextView>(R.id.tvLihatSemua)?.setOnClickListener {
             startActivity(Intent(this, StatusActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
             finish()
         }
 
@@ -429,7 +429,7 @@ class MainActivity : BaseActivity() {
                 startActivity(intent)
             } else {
                 startActivity(Intent(this, StatusActivity::class.java))
-                overridePendingTransition(0, 0)
+                applyTransition(0, 0)
                 finish()
             }
         }
@@ -447,8 +447,18 @@ class MainActivity : BaseActivity() {
                 putExtra("EXTRA_IS_ONLINE", true)
             }
             startActivity(intent)
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
             finish()
+        }
+    }
+
+    private fun applyTransition(enterAnim: Int, exitAnim: Int, isClose: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val type = if (isClose) OVERRIDE_TRANSITION_CLOSE else OVERRIDE_TRANSITION_OPEN
+            overrideActivityTransition(type, enterAnim, exitAnim)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(enterAnim, exitAnim)
         }
     }
 

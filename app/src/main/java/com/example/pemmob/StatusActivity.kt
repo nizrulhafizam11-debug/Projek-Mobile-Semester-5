@@ -2,6 +2,7 @@ package com.example.pemmob
 
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -339,7 +340,7 @@ class StatusActivity : BaseActivity() {
 
         btnChat?.setOnClickListener {
             startActivity(Intent(this, ChatActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
         }
     }
 
@@ -404,7 +405,7 @@ class StatusActivity : BaseActivity() {
         btnChat?.setOnClickListener {
             dialog.dismiss()
             startActivity(Intent(this, ChatActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
         }
 
         dialog.setContentView(view)
@@ -510,7 +511,17 @@ class StatusActivity : BaseActivity() {
 
         btnChat?.setOnClickListener {
             startActivity(Intent(this, ChatActivity::class.java))
-            overridePendingTransition(0, 0)
+            applyTransition(0, 0)
+        }
+    }
+
+    private fun applyTransition(enterAnim: Int, exitAnim: Int, isClose: Boolean = false) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val type = if (isClose) OVERRIDE_TRANSITION_CLOSE else OVERRIDE_TRANSITION_OPEN
+            overrideActivityTransition(type, enterAnim, exitAnim)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(enterAnim, exitAnim)
         }
     }
 
