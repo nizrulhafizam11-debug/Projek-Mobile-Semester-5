@@ -1,6 +1,19 @@
 package com.example.pemmob.controller
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.example.pemmob.NotifikasiActivity
+import com.example.pemmob.R
 import com.google.firebase.database.*
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -16,6 +29,9 @@ class NotifikasiController {
         private const val TAG = "NotifikasiController"
         private const val NODE_NOTIFIKASI = "notifikasi"
         private const val COUNTER_NOTIFIKASI = "notifikasi"
+        const val CHANNEL_ID = "komnet_notif_channel"
+        private const val CHANNEL_NAME = "Notifikasi Komnet"
+        private val shownPushIds = mutableSetOf<String>()
     }
 
     private val database by lazy {
@@ -145,12 +161,16 @@ class NotifikasiController {
     // NOTE: Mendengarkan perubahan notifikasi pengguna secara realtime untuk memperbarui badge pada NotifikasiActivity & MainActivity
     fun getNotifikasiRealtime(
         userId: String = "",
+        context: Context? = null,
         onUpdate: (List<Notifikasi>) -> Unit,
         onError: (Exception) -> Unit
     ) {
         val targetUserId = if (userId.isNotBlank()) userId else if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
         val key = "notif_$targetUserId"
         val ref = database.getReference(NODE_NOTIFIKASI)
+        val appContext = context?.applicationContext
+        val knownIds = mutableSetOf<String>()
+        var isInitialLoad = true
 
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
@@ -163,6 +183,19 @@ class NotifikasiController {
                     .filter { it.userId == targetUserId }
                     .sortedByDescending { it.timestamp }
 
+                if (isInitialLoad) {
+                    // Catat seluruh ID awal agar riwayat lama tidak memicu push notifikasi saat app dibuka
+                    list.forEach { if (it.idNotif.isNotBlank()) knownIds.add(it.idNotif) }
+                    isInitialLoad = false
+                } else if (appContext != null) {
+                    list.forEach { notif ->
+                        val id = notif.idNotif
+                        if (id.isNotBlank() && knownIds.add(id) && !notif.isRead && shownPushIds.add(id)) {
+                            showLocalNotification(appContext, notif)
+                        }
+                    }
+                }
+
                 onUpdate(list)
             }
 
@@ -172,6 +205,68 @@ class NotifikasiController {
         }
 
         listenerManager.registerListener(key, ref, listener)
+    }
+
+    // NOTE: Membuat NotificationChannel dengan importance tinggi untuk heads-up notification di Android 8+
+    fun ensureNotificationChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val existing = manager.getNotificationChannel(CHANNEL_ID)
+            if (existing == null) {
+                val channel = NotificationChannel(
+                    CHANNEL_ID,
+                    CHANNEL_NAME,
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Pemberitahuan layanan servis komputer dan jaringan WiFi Komnet"
+                    enableVibration(true)
+                }
+                manager.createNotificationChannel(channel)
+            }
+        }
+    }
+
+    // NOTE: Menampilkan push notifikasi lokal di status bar HP saat ada notifikasi baru masuk
+    fun showLocalNotification(context: Context, notifikasi: Notifikasi) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) return
+        }
+
+        ensureNotificationChannel(context)
+
+        val intent = Intent(context, NotifikasiActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val notifIdInt = if (notifikasi.idNotif.isNotBlank()) {
+            notifikasi.idNotif.hashCode()
+        } else {
+            (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notifIdInt,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val title = notifikasi.judul.ifBlank { "Komnet" }
+        val message = notifikasi.isi
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_bell)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+
+        NotificationManagerCompat.from(context).notify(notifIdInt, builder.build())
     }
 
     // NOTE: Menandai seluruh notifikasi milik pengguna sebagai terbaca saat tombol 'Tandai Semua Dibaca' ditekan di View

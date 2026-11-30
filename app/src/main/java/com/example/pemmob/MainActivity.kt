@@ -1,9 +1,14 @@
 package com.example.pemmob
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -30,6 +35,10 @@ class MainActivity : BaseActivity() {
     private val servisController = ServisController()
     private val notifikasiController = NotifikasiController()
 
+    private val requestNotifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
     private var activeWifiOrder: WifiController.WifiOrder? = null
     private var activeServis: ServisController.ServisKomputer? = null
 
@@ -40,8 +49,23 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         setupBaseUI(R.id.rootCoordinator)
+        notifikasiController.ensureNotificationChannel(this)
+        requestNotificationPermissionIfNeeded()
         setupClickListeners()
         loadRealtimeActivity()
+    }
+
+    // NOTE: Meminta izin runtime POST_NOTIFICATIONS pada Android 13+ (API 33+)
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                requestNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -81,10 +105,11 @@ class MainActivity : BaseActivity() {
             }
         )
 
-        // Listener Realtime Badge Notifikasi
+        // Listener Realtime Badge Notifikasi & Push Lokal Status Bar
         val viewNotifBadge = findViewById<View>(R.id.viewNotificationBadge)
         notifikasiController.getNotifikasiRealtime(
             userId = currentUserId,
+            context = applicationContext,
             onUpdate = { list ->
                 val hasUnread = list.any { !it.isRead }
                 viewNotifBadge?.visibility = if (hasUnread) View.VISIBLE else View.GONE
