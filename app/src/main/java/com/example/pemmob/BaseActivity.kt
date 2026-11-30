@@ -1,13 +1,15 @@
 package com.example.pemmob
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 /**
  * Kelas dasar yang menyediakan fungsionalitas bottom navigation bersama
@@ -23,20 +25,30 @@ abstract class BaseActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isNight
+            isAppearanceLightNavigationBars = !isNight
+        }
     }
 
     protected fun setupBaseUI(rootViewId: Int) {
         val root = findViewById<View>(rootViewId)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(bars.left, bars.top, bars.right, 0)
             val nav = findViewById<View>(R.id.bottomNavBar)
-            nav?.setPadding(
-                nav.paddingLeft,
-                nav.paddingTop,
-                nav.paddingRight,
-                bars.bottom.coerceAtLeast(8)
-            )
+            if (nav != null) {
+                view.setPadding(bars.left, bars.top, bars.right, 0)
+                nav.setPadding(
+                    nav.paddingLeft,
+                    nav.paddingTop,
+                    nav.paddingRight,
+                    bars.bottom.coerceAtLeast(8)
+                )
+            } else {
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            }
             insets
         }
         setupBottomNav()
