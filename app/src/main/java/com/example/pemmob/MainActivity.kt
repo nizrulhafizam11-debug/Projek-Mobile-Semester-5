@@ -85,6 +85,17 @@ class MainActivity : BaseActivity() {
         wifiController.getOrderWifiRealtimeByUser(
             userId = currentUserId,
             onUpdate = { orders ->
+                orders.forEach { order ->
+                    notifikasiController.checkAndNotifyStatusChange(
+                        context = applicationContext,
+                        userId = currentUserId,
+                        itemId = order.idOrder,
+                        newStatus = order.statusPemasangan,
+                        judul = "Status WiFi Diperbarui",
+                        isi = "Pesanan WiFi ${order.idOrder} (${order.paketWifi.ifBlank { "WiFi" }}) sekarang: ${order.statusPemasangan}.",
+                        kategori = "WiFi"
+                    )
+                }
                 cachedWifiOrders = orders
                 updateLatestActivity()
             },
@@ -97,6 +108,19 @@ class MainActivity : BaseActivity() {
         servisController.getAllServisRealtimeByUser(
             userId = currentUserId,
             onUpdate = { orders ->
+                orders.forEach { servis ->
+                    val statusTerkini = servis.getDisplayStatus()
+                    val namaPerangkat = servis.perangkat.ifBlank { servis.merekModel.ifBlank { "Komputer" } }
+                    notifikasiController.checkAndNotifyStatusChange(
+                        context = applicationContext,
+                        userId = currentUserId,
+                        itemId = servis.idServis.ifBlank { servis.idTiket },
+                        newStatus = statusTerkini,
+                        judul = "Status Servis Diperbarui",
+                        isi = "Tiket servis ${servis.idTiket} ($namaPerangkat) sekarang: $statusTerkini.",
+                        kategori = "Servis"
+                    )
+                }
                 cachedServisOrders = orders
                 updateLatestActivity()
             },

@@ -226,6 +226,40 @@ class NotifikasiController {
         }
     }
 
+    // NOTE: Memeriksa perubahan status layanan/pesanan secara anti-spam dan mengirim notifikasi jika status benar-benar berubah
+    fun checkAndNotifyStatusChange(
+        context: Context,
+        userId: String,
+        itemId: String,
+        newStatus: String,
+        judul: String,
+        isi: String,
+        kategori: String
+    ) {
+        val cleanStatus = newStatus.trim()
+        if (userId.isBlank() || itemId.isBlank() || cleanStatus.isBlank()) return
+
+        val sp = context.applicationContext.getSharedPreferences("komnet_status_cache", Context.MODE_PRIVATE)
+        val cacheKey = "${userId}_${kategori}_$itemId"
+        val previousStatus = sp.getString(cacheKey, null)
+
+        if (previousStatus == null) {
+            // Simpan status awal saat pertama kali dimuat tanpa memicu notifikasi
+            sp.edit().putString(cacheKey, cleanStatus).apply()
+            return
+        }
+
+        if (!previousStatus.equals(cleanStatus, ignoreCase = true)) {
+            sp.edit().putString(cacheKey, cleanStatus).apply()
+            kirimNotifikasi(
+                judul = judul,
+                isi = isi,
+                kategori = kategori,
+                userId = userId
+            )
+        }
+    }
+
     // NOTE: Menampilkan push notifikasi lokal di status bar HP saat ada notifikasi baru masuk
     fun showLocalNotification(context: Context, notifikasi: Notifikasi) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
