@@ -53,7 +53,9 @@
             android:exported="true" />
         <activity android:name=".UpdateProfileActivity" />
         <activity android:name=".PengaturanActivity" />
-        <activity android:name=".NotifikasiActivity" />
+        <activity
+            android:name=".NotifikasiActivity"
+            android:exported="true" />
         <activity
             android:name=".ServiceKomputerActivity"
             android:exported="true" />
@@ -76,7 +78,12 @@
         <activity
             android:name=".HasilPembayaranWifiActivity"
             android:exported="true" />
-        <activity android:name=".CekBantuanActivity" />
+        <activity
+            android:name=".PilihWifiUpgradeActivity"
+            android:exported="true" />
+        <activity
+            android:name=".CekBantuanActivity"
+            android:exported="true" />
         <activity android:name=".PilihMasalahActivity" />
         <activity android:name=".PertanyaanDiagnosisActivity" />
         <activity android:name=".HasilDiagnosisActivity" />

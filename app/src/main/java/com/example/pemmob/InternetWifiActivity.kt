@@ -61,42 +61,30 @@ class InternetWifiActivity : AppCompatActivity() {
 
         setLoading(true)
 
-        wifiController.checkStatusLangganan(
+        // Cek apakah pelanggan punya layanan WiFi aktif
+        wifiController.getAllActiveWifiOrders(
             userId = currentUserId,
-            onResult = { activeOrder, pendingOrder ->
+            onResult = { activeOrders ->
                 setLoading(false)
 
-                when {
-                    // Kondisi 1: Pelanggan memiliki langganan WiFi yang sedang aktif
-                    activeOrder != null -> {
-                        val intent = Intent(this, UpgradePaketWifiActivity::class.java).apply {
-                            putExtra("EXTRA_ORDER_ID", activeOrder.idOrder)
-                            putExtra("EXTRA_PAKET_SAAT_INI", activeOrder.paketWifi)
-                            putExtra(
-                                "EXTRA_KECEPATAN_SAAT_INI",
-                                if (activeOrder.kecepatan.isNotBlank()) activeOrder.kecepatan else wifiController.getSpeed(activeOrder.paketWifi)
-                            )
-                            putExtra(
-                                "EXTRA_HARGA_SAAT_INI",
-                                if (activeOrder.totalTagihan > 0) activeOrder.totalTagihan else wifiController.calculatePrice(activeOrder.paketWifi)
-                            )
-                            putExtra("EXTRA_ID_TAGIHAN", activeOrder.idTagihan)
-                            putExtra("EXTRA_ALAMAT", activeOrder.alamat)
-                            putExtra("EXTRA_NAMA", activeOrder.namaPelanggan)
-                            putExtra("EXTRA_NO_HP", activeOrder.nomorHp)
+                if (activeOrders.isNotEmpty()) {
+                    // Ada layanan aktif -> arahkan ke halaman pilih WiFi untuk upgrade
+                    startActivity(Intent(this, PilihWifiUpgradeActivity::class.java))
+                } else {
+                    // Cek apakah ada pesanan yang sedang pending instalasi
+                    wifiController.checkStatusLangganan(
+                        userId = currentUserId,
+                        onResult = { _, pendingOrder ->
+                            if (pendingOrder != null) {
+                                showPendingOrderDialog(pendingOrder)
+                            } else {
+                                showBelumBerlanggananDialog()
+                            }
+                        },
+                        onError = {
+                            showBelumBerlanggananDialog()
                         }
-                        startActivity(intent)
-                    }
-
-                    // Kondisi 2: Pelanggan memiliki pesanan yang masih dalam proses konfirmasi / instalasi
-                    pendingOrder != null -> {
-                        showPendingOrderDialog(pendingOrder)
-                    }
-
-                    // Kondisi 3: Pelanggan belum memiliki langganan WiFi aktif sama sekali
-                    else -> {
-                        showBelumBerlanggananDialog()
-                    }
+                    )
                 }
             },
             onError = { error ->

@@ -274,7 +274,48 @@
                 android:progressDrawable="@drawable/custom_progress_drawable" />
         </LinearLayout>
 
-        <!-- Tombol Aksi Detail & Hubungi -->
+        <!-- Status Tagihan & Pembayaran Box (Khusus jika Belum Lunas / Menunggu Pembayaran) -->
+        <LinearLayout
+            android:id="@+id/layoutWifiPaymentStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_badge_baru"
+            android:backgroundTint="#FEF9C3"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/ivPaymentIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/ic_receipt"
+                app:tint="#A16207" />
+
+            <TextView
+                android:id="@+id/tvWifiPaymentStatusLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="Tagihan: Menunggu Pembayaran"
+                android:textColor="#A16207"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvWifiPaymentAmount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Rp 325.000"
+                android:textColor="#A16207"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tombol Aksi Detail, Bayar & Hubungi -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -300,6 +341,27 @@
                 app:strokeWidth="1.5dp" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnWifiBayarTagihan"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:backgroundTint="#059669"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Bayar Tagihan"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:cornerRadius="10dp"
+                app:icon="@drawable/ic_receipt"
+                app:iconGravity="textStart"
+                app:iconSize="14dp"
+                app:iconTint="@color/white" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnWifiChatTeknisi"
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="wrap_content"
@@ -308,7 +370,7 @@
                 android:backgroundTint="@color/primary_blue"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Chat Teknisi"
+                android:text="Chat"
                 android:textAllCaps="false"
                 android:textColor="@color/white"
                 android:textSize="12sp"

@@ -256,8 +256,39 @@ class StatusActivity : BaseActivity() {
         val speed = wifiController.getSpeed(order.paketWifi)
         tvSpeed?.text = speed
 
-        val price = wifiController.calculatePrice(order.paketWifi)
+        val price = if (order.totalTagihan > 0) order.totalTagihan else wifiController.calculatePrice(order.paketWifi)
         tvPrice?.text = "Rp ${formatNumber(price)} /bln"
+
+        // Status Tagihan & Pembayaran pada Card
+        val layoutPaymentStatus = card.findViewById<LinearLayout>(R.id.layoutWifiPaymentStatus)
+        val tvPaymentLabel = card.findViewById<TextView>(R.id.tvWifiPaymentStatusLabel)
+        val tvPaymentAmount = card.findViewById<TextView>(R.id.tvWifiPaymentAmount)
+        val btnBayar = card.findViewById<MaterialButton>(R.id.btnWifiBayarTagihan)
+
+        val isBelumBayarCard = order.statusPembayaran.contains("menunggu", ignoreCase = true) ||
+                order.statusPembayaran.contains("belum", ignoreCase = true)
+
+        if (isBelumBayarCard) {
+            layoutPaymentStatus?.visibility = View.VISIBLE
+            tvPaymentLabel?.text = "Tagihan: ${order.statusPembayaran}"
+            tvPaymentAmount?.text = "Rp ${formatNumber(price)}"
+            btnBayar?.visibility = View.VISIBLE
+            btnBayar?.setOnClickListener {
+                val intent = Intent(this, BayarWifiActivity::class.java).apply {
+                    putExtra("EXTRA_ID_ORDER", order.idOrder)
+                    putExtra("EXTRA_INVOICE_ID", "INV-${order.idOrder}-UPG")
+                    putExtra("EXTRA_ID_TAGIHAN", "INV-${order.idOrder}-UPG")
+                    putExtra("EXTRA_NAMA", order.namaPelanggan.ifBlank { SessionManager.userName })
+                    putExtra("EXTRA_PERIODE", order.periode.ifBlank { "Bulan Ini" })
+                    putExtra("EXTRA_TOTAL", "Rp ${formatNumber(price)}")
+                    putExtra("EXTRA_AMOUNT", price)
+                }
+                startActivity(intent)
+            }
+        } else {
+            layoutPaymentStatus?.visibility = View.GONE
+            btnBayar?.visibility = View.GONE
+        }
 
         // Tanggal pemesanan
         val tanggalText = if (order.tanggalPemasangan.isNotBlank()) {
@@ -352,8 +383,31 @@ class StatusActivity : BaseActivity() {
         val packageName = order.paketWifi.ifBlank { "Paket WiFi" }
         tvPackage?.text = if (packageName.contains(speed, ignoreCase = true)) packageName else "$packageName ($speed)"
 
-        val price = wifiController.calculatePrice(order.paketWifi)
+        val price = if (order.totalTagihan > 0) order.totalTagihan else wifiController.calculatePrice(order.paketWifi)
         tvPrice?.text = "Rp ${formatNumber(price)} /bln"
+
+        val btnModalBayar = view.findViewById<MaterialButton>(R.id.btnModalBayarTagihan)
+        val isBelumBayarModal = order.statusPembayaran.contains("menunggu", ignoreCase = true) ||
+                order.statusPembayaran.contains("belum", ignoreCase = true)
+
+        if (isBelumBayarModal) {
+            btnModalBayar?.visibility = View.VISIBLE
+            btnModalBayar?.setOnClickListener {
+                dialog.dismiss()
+                val intent = Intent(this, BayarWifiActivity::class.java).apply {
+                    putExtra("EXTRA_ID_ORDER", order.idOrder)
+                    putExtra("EXTRA_INVOICE_ID", "INV-${order.idOrder}-UPG")
+                    putExtra("EXTRA_ID_TAGIHAN", "INV-${order.idOrder}-UPG")
+                    putExtra("EXTRA_NAMA", order.namaPelanggan.ifBlank { SessionManager.userName })
+                    putExtra("EXTRA_PERIODE", order.periode.ifBlank { "Bulan Ini" })
+                    putExtra("EXTRA_TOTAL", "Rp ${formatNumber(price)}")
+                    putExtra("EXTRA_AMOUNT", price)
+                }
+                startActivity(intent)
+            }
+        } else {
+            btnModalBayar?.visibility = View.GONE
+        }
 
         val tanggalText = if (order.tanggalPemasangan.isNotBlank()) {
             order.tanggalPemasangan

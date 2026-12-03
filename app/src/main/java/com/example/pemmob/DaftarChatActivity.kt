@@ -1,7 +1,6 @@
 package com.example.pemmob
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -10,7 +9,6 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -26,7 +24,6 @@ class DaftarChatActivity : BaseActivity() {
     override fun activeNavTab() = 2
 
     private val chatController = ChatController()
-    private var currentFilter: String = "Semua"
     private var currentSearchQuery: String = ""
 
     // Model item chat untuk filtering dan tampilan dinamis
@@ -35,7 +32,7 @@ class DaftarChatActivity : BaseActivity() {
         val title: String,
         val subtitle: String,
         val tag: String,
-        val category: String, // "Teknisi" atau "Layanan CS"
+        val category: String,
         val lastMessage: String,
         val time: String,
         val isOnline: Boolean,
@@ -49,7 +46,6 @@ class DaftarChatActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_daftar_chat)
         setupBaseUI(R.id.rootCoordinator)
-        setupFilterChips()
         setupSearchBar()
         setupClickListeners()
         loadChatRooms()
@@ -69,6 +65,11 @@ class DaftarChatActivity : BaseActivity() {
                 val todayCalendar = java.util.Calendar.getInstance()
 
                 rooms.forEach { room ->
+                    val isCs = room.category.equals("Layanan CS", ignoreCase = true) ||
+                            room.title.contains("Customer Service", ignoreCase = true) ||
+                            room.category.contains("CS", ignoreCase = true)
+                    if (isCs) return@forEach
+
                     val isToday = if (room.lastTime > 0) {
                         val msgCalendar = java.util.Calendar.getInstance().apply { timeInMillis = room.lastTime }
                         todayCalendar.get(java.util.Calendar.YEAR) == msgCalendar.get(java.util.Calendar.YEAR) &&
@@ -79,15 +80,6 @@ class DaftarChatActivity : BaseActivity() {
                         if (isToday) timeFormat.format(Date(room.lastTime)) else dateFormat.format(Date(room.lastTime))
                     } else ""
 
-                    val isCs = room.category.equals("Layanan CS", ignoreCase = true) || room.title.contains("Customer Service", ignoreCase = true)
-                    val tag = if (isCs) "Layanan CS" else "Teknisi"
-                    val category = if (isCs) "Layanan CS" else "Teknisi"
-                    val displayTitle = if (isCs) {
-                        if (room.title.isNotBlank()) room.title else "Customer Service KOMNET"
-                    } else {
-                        "Andi Teknisi"
-                    }
-
                     val lastMsgDisplay = if (room.lastMessage.isBlank() || room.lastMessage == "Mulai percakapan dengan teknisi") {
                         "Belum ada pesan"
                     } else {
@@ -97,10 +89,10 @@ class DaftarChatActivity : BaseActivity() {
                     chatList.add(
                         ChatRoomItem(
                             roomId = room.roomId,
-                            title = displayTitle,
+                            title = if (room.title.isNotBlank()) room.title else "Andi Teknisi",
                             subtitle = if (room.statusSubtitle.isNotBlank()) room.statusSubtitle else "Online · Siaga",
-                            tag = tag,
-                            category = category,
+                            tag = "Teknisi",
+                            category = "Teknisi",
                             lastMessage = lastMsgDisplay,
                             time = formattedTime,
                             isOnline = room.isOnline,
@@ -116,41 +108,6 @@ class DaftarChatActivity : BaseActivity() {
                 applyFilterAndSearch()
             }
         )
-    }
-
-    // NOTE: Inisialisasi chip filter kategori (Semua, Teknisi, Layanan CS, Belum Dibaca)
-    private fun setupFilterChips() {
-        val chipSemua = findViewById<TextView>(R.id.chipSemua)
-        val chipTeknisi = findViewById<TextView>(R.id.chipTeknisi)
-        val chipCS = findViewById<TextView>(R.id.chipCS)
-        val chipBelumDibaca = findViewById<TextView>(R.id.chipBelumDibaca)
-
-        val chips = listOf(
-            chipSemua to "Semua",
-            chipTeknisi to "Teknisi",
-            chipCS to "Layanan CS",
-            chipBelumDibaca to "Belum Dibaca"
-        )
-
-        chips.forEach { (chipView, category) ->
-            chipView?.setOnClickListener {
-                currentFilter = category
-                updateChipStyles(chips, chipView)
-                applyFilterAndSearch()
-            }
-        }
-    }
-
-    private fun updateChipStyles(chips: List<Pair<TextView?, String>>, selectedChip: TextView?) {
-        chips.forEach { (view, _) ->
-            if (view == selectedChip) {
-                view?.setBackgroundResource(R.drawable.bg_chip_active)
-                view?.setTextColor(Color.WHITE)
-            } else {
-                view?.setBackgroundResource(R.drawable.bg_chip_inactive)
-                view?.setTextColor(Color.parseColor("#64748B"))
-            }
-        }
     }
 
     // NOTE: Menangani pencarian teks pada search bar secara realtime
@@ -184,26 +141,16 @@ class DaftarChatActivity : BaseActivity() {
         }
     }
 
-    // NOTE: Menyaring kartu chat berdasarkan kategori dan query pencarian pengguna secara dinamis
+    // NOTE: Menyaring kartu chat berdasarkan query pencarian pengguna secara dinamis
     private fun applyFilterAndSearch() {
         val container = findViewById<LinearLayout>(R.id.chatItemsContainer) ?: return
         container.removeAllViews()
 
         val filteredList = chatList.filter { item ->
-            val matchesCategory = when (currentFilter) {
-                "Semua" -> true
-                "Teknisi" -> item.category == "Teknisi"
-                "Layanan CS" -> item.category == "Layanan CS"
-                "Belum Dibaca" -> item.unreadCount > 0
-                else -> true
-            }
-
-            val matchesSearch = currentSearchQuery.isEmpty() ||
+            currentSearchQuery.isEmpty() ||
                     item.title.contains(currentSearchQuery, ignoreCase = true) ||
                     item.lastMessage.contains(currentSearchQuery, ignoreCase = true) ||
                     item.tag.contains(currentSearchQuery, ignoreCase = true)
-
-            matchesCategory && matchesSearch
         }
 
         val emptyView = findViewById<LinearLayout>(R.id.layoutEmptyChat)
@@ -218,9 +165,9 @@ class DaftarChatActivity : BaseActivity() {
         if (filteredList.isEmpty()) {
             emptyView?.visibility = View.VISIBLE
 
-            if (currentSearchQuery.isNotEmpty() || currentFilter != "Semua") {
+            if (currentSearchQuery.isNotEmpty()) {
                 tvEmptyTitle?.text = "Tidak Ada Percakapan Ditemukan"
-                tvEmptyDesc?.text = "Tidak ada chat yang sesuai dengan pencarian atau filter yang dipilih."
+                tvEmptyDesc?.text = "Tidak ada chat yang sesuai dengan pencarian \"$currentSearchQuery\"."
                 btnMulaiChatEmpty?.visibility = View.GONE
                 btnResetFilterEmpty?.visibility = View.VISIBLE
             } else {
@@ -282,33 +229,10 @@ class DaftarChatActivity : BaseActivity() {
             openNewChatWithTeknisi()
         }
 
-        // Tombol CS di header
-        findViewById<FrameLayout>(R.id.btnHeaderHelp)?.setOnClickListener {
-            val csItem = chatList.firstOrNull { it.category == "Layanan CS" }
-            if (csItem != null) {
-                openChatRoom(csItem)
-            } else {
-                val intent = Intent(this, ChatActivity::class.java).apply {
-                    putExtra("EXTRA_TITLE", "Customer Service KOMNET")
-                    putExtra("EXTRA_SUBTITLE", "Online · Siap Membantu 24/7")
-                    putExtra("EXTRA_IS_ONLINE", true)
-                }
-                startActivity(intent)
-            }
-        }
-
-        // Reset filter saat hasil kosong
+        // Reset pencarian saat hasil kosong
         findViewById<TextView>(R.id.btnResetFilterEmpty)?.setOnClickListener {
             findViewById<EditText>(R.id.etSearchChat)?.setText("")
             currentSearchQuery = ""
-            currentFilter = "Semua"
-            val chips = listOf(
-                findViewById<TextView>(R.id.chipSemua) to "Semua",
-                findViewById<TextView>(R.id.chipTeknisi) to "Teknisi",
-                findViewById<TextView>(R.id.chipCS) to "Layanan CS",
-                findViewById<TextView>(R.id.chipBelumDibaca) to "Belum Dibaca"
-            )
-            updateChipStyles(chips, findViewById(R.id.chipSemua))
             applyFilterAndSearch()
         }
     }

@@ -234,6 +234,18 @@ class ServisController {
                     .setValue(data)
                     .addOnSuccessListener {
                         Log.d(TAG, "insert servis success id=$idGen tiket=$idTiketFormatted")
+                        kirimNotifikasiServis(
+                            userId = currentUserId,
+                            judul = "Pengajuan Servis Diterima",
+                            isi = "Permohonan servis ($idTiketFormatted) untuk $perangkat berhasil dibuat. Teknisi akan segera memprosesnya.",
+                            kategori = "Servis"
+                        )
+                        kirimNotifikasiServis(
+                            userId = "U003",
+                            judul = "Pesanan Servis Baru",
+                            isi = "Pelanggan $namaPelanggan mengajukan servis $perangkat ($idTiketFormatted). Kendala: $kendala.",
+                            kategori = "Servis"
+                        )
                         onSuccess(idTiketFormatted)
                     }
                     .addOnFailureListener { e ->
@@ -619,10 +631,55 @@ class ServisController {
 
         database.getReference(NODE_SERVIS)
             .child(cleanId)
-            .child("statusServis")
-            .setValue(statusBaru)
-            .addOnSuccessListener { onSuccess() }
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val servis = snapshot.getValue(ServisKomputer::class.java)
+                val targetUser = servis?.userId ?: ""
+                val perangkat = servis?.perangkat?.ifBlank { servis.merekModel } ?: "Perangkat"
+                val tiket = servis?.idTiket ?: "#$cleanId"
+
+                database.getReference(NODE_SERVIS)
+                    .child(cleanId)
+                    .child("statusServis")
+                    .setValue(statusBaru)
+                    .addOnSuccessListener {
+                        if (targetUser.isNotBlank()) {
+                            val judulNotif = if (statusBaru.equals("Selesai", ignoreCase = true)) "Servis Komputer Selesai ✅" else "Status Servis Diperbarui"
+                            val isiNotif = if (statusBaru.equals("Selesai", ignoreCase = true)) {
+                                "Pengerjaan servis $tiket untuk perangkat $perangkat telah selesai dikerjakan."
+                            } else {
+                                "Status pengerjaan servis $tiket ($perangkat) sekarang: $statusBaru."
+                            }
+                            kirimNotifikasiServis(targetUser, judulNotif, isiNotif, "Servis")
+                        }
+                        onSuccess()
+                    }
+                    .addOnFailureListener(onFailure)
+            }
             .addOnFailureListener(onFailure)
+    }
+
+    // NOTE: Helper untuk mengirimkan notifikasi ke pelanggan atau teknisi pada modul servis komputer
+    private fun kirimNotifikasiServis(
+        userId: String,
+        judul: String,
+        isi: String,
+        kategori: String = "Servis"
+    ) {
+        if (userId.isBlank()) return
+        val notifikasiController = NotifikasiController()
+        val notif = NotifikasiController.Notifikasi(
+            userId = userId,
+            judul = judul,
+            isi = isi,
+            kategori = kategori,
+            timestamp = System.currentTimeMillis()
+        )
+        notifikasiController.insertNotifikasi(
+            notifikasi = notif,
+            onSuccess = {},
+            onFailure = {}
+        )
     }
 
     /**

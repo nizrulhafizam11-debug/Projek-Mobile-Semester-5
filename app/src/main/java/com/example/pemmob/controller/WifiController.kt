@@ -17,7 +17,9 @@ class WifiController {
         private const val TAG = "WifiController"
         private const val NODE_ORDER_WIFI = "order_wifi"
         private const val NODE_TAGIHAN_WIFI = "tagihan_wifi"
+        private const val NODE_UPGRADE_WIFI = "upgrade_wifi_requests"
         private const val COUNTER_ORDER_WIFI = "order_wifi"
+        private const val COUNTER_UPGRADE_WIFI = "upgrade_wifi"
         private const val ADMIN_FEE = 0
     }
 
@@ -77,6 +79,33 @@ class WifiController {
         var kecepatan: String = "",
         var tanggalSelesai: String = "",
         var waktuSelesai: Long = 0L
+    )
+
+    @IgnoreExtraProperties
+    data class UpgradeWifiRequest(
+        var upgradeId: String = "",
+        var customerId: String = "",
+        var customerName: String = "",
+        var customerPhone: String = "",
+        var wifiServiceId: String = "",
+        var installationAddress: String = "",
+        var oldPackageId: String = "",
+        var newPackageId: String = "",
+        var oldPackageName: String = "",
+        var newPackageName: String = "",
+        var oldSpeed: String = "",
+        var newSpeed: String = "",
+        var oldPrice: Int = 0,
+        var newPrice: Int = 0,
+        var priceDifference: Int = 0,
+        var requestDate: String = "",
+        var requestTimestamp: Long = 0L,
+        var requestStatus: String = "MENUNGGU KONFIRMASI", // "MENUNGGU KONFIRMASI", "DISETUJUI", "DITOLAK"
+        var technicianId: String = "U003",
+        var technicianName: String = "Andi Teknisi",
+        var approvalDate: String = "",
+        var approvalTimestamp: Long = 0L,
+        var rejectionReason: String = ""
     )
 
     // NOTE: Menghitung nominal tarif dasar langganan WiFi berdasarkan paket yang dipilih di View (Starter, Fast, Ultra)
@@ -153,6 +182,239 @@ class WifiController {
                 onResult(activeOrder, pendingOrder)
             }
             .addOnFailureListener(onError)
+    }
+
+    // NOTE: Mengambil seluruh layanan WiFi milik pelanggan yang berstatus AKTIF
+    fun getAllActiveWifiOrders(
+        userId: String = "",
+        onResult: (List<WifiOrder>) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val targetUserId = if (userId.isNotBlank()) userId else SessionManager.userId
+        if (targetUserId.isBlank()) {
+            onResult(emptyList())
+            return
+        }
+
+        database.getReference(NODE_ORDER_WIFI)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val list = snapshot.children.mapNotNull { it.getValue(WifiOrder::class.java) }
+                    .filter { it.userId == targetUserId }
+                    .filter { order ->
+                        val s = order.statusPemasangan.trim().lowercase()
+                        s == "aktif" || s == "selesai" || s == "pengerjaan selesai" || s == "terpasang" || s == "pemasangan selesai"
+                    }
+                    .sortedByDescending { it.waktuDaftar }
+                onResult(list)
+            }
+            .addOnFailureListener(onError)
+    }
+
+    // NOTE: Memeriksa apakah layanan WiFi tertentu sudah memiliki pengajuan upgrade yang sedang MENUNGGU KONFIRMASI
+    fun hasPendingUpgrade(
+        wifiServiceId: String,
+        onResult: (Boolean, UpgradeWifiRequest?) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        database.getReference(NODE_UPGRADE_WIFI)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val pending = snapshot.children.mapNotNull { it.getValue(UpgradeWifiRequest::class.java) }
+                    .firstOrNull { it.wifiServiceId == wifiServiceId && it.requestStatus.equals("MENUNGGU KONFIRMASI", ignoreCase = true) }
+                onResult(pending != null, pending)
+            }
+            .addOnFailureListener(onError)
+    }
+
+    // NOTE: Mengambil seluruh riwayat pengajuan upgrade paket WiFi milik pelanggan tertentu secara realtime
+    fun getUpgradeRequestsByUserRealtime(
+        userId: String = "",
+        onUpdate: (List<UpgradeWifiRequest>) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val targetUserId = if (userId.isNotBlank()) userId else SessionManager.userId
+        val key = "upgrade_requests_$targetUserId"
+        val ref = database.getReference(NODE_UPGRADE_WIFI)
+
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = snapshot.children.mapNotNull { it.getValue(UpgradeWifiRequest::class.java) }
+                    .filter { it.customerId == targetUserId }
+                    .sortedByDescending { it.requestTimestamp }
+                onUpdate(list)
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                onError(error.toException())
+            }
+        }
+
+        listenerManager.registerListener(key, ref, listener)
+    }
+
+    // NOTE: Menyimpan permintaan upgrade baru dengan ID bertahap (UPG001, dst) dan notifikasi ke teknisi
+    fun createUpgradeRequest(
+        request: UpgradeWifiRequest,
+        onSuccess: (String) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        hasPendingUpgrade(
+            wifiServiceId = request.wifiServiceId,
+            onResult = { hasPending, pendingReq ->
+                if (hasPending && pendingReq != null) {
+                    onFailure(Exception("Layanan WiFi ${request.wifiServiceId} sudah memiliki pengajuan upgrade (${pendingReq.upgradeId}) yang sedang menunggu konfirmasi teknisi."))
+                    return@hasPendingUpgrade
+                }
+
+                FirebaseHelper.generateIncrementalId(
+                    database = database,
+                    counterKey = COUNTER_UPGRADE_WIFI,
+                    prefix = "UPG",
+                    digits = 3,
+                    onSuccess = { upgradeId ->
+                        val now = System.currentTimeMillis()
+                        val sdf = SimpleDateFormat("dd MMM yyyy, HH:mm 'WIB'", Locale("id", "ID"))
+                        val dateStr = if (request.requestDate.isNotBlank()) request.requestDate else sdf.format(Date(now))
+
+                        val finalRequest = request.copy(
+                            upgradeId = upgradeId,
+                            requestDate = dateStr,
+                            requestTimestamp = if (request.requestTimestamp > 0L) request.requestTimestamp else now,
+                            requestStatus = "MENUNGGU KONFIRMASI",
+                            technicianId = "U003",
+                            technicianName = "Andi Teknisi"
+                        )
+
+                        database.getReference(NODE_UPGRADE_WIFI)
+                            .child(upgradeId)
+                            .setValue(finalRequest)
+                            .addOnSuccessListener {
+                                Log.d(TAG, "createUpgradeRequest success id=$upgradeId")
+
+                                // Kirim notifikasi sistem untuk teknisi
+                                val notifTeknisi = NotifikasiController.Notifikasi(
+                                    userId = "U003",
+                                    judul = "Permintaan Upgrade Paket Masuk",
+                                    isi = "Pelanggan ${request.customerName} mengajukan upgrade ${request.wifiServiceId} ke ${request.newPackageName} (${request.newSpeed}).",
+                                    kategori = "WiFi",
+                                    isRead = false
+                                )
+                                NotifikasiController().insertNotifikasi(notifTeknisi, onSuccess = {}, onFailure = {})
+
+                                onSuccess(upgradeId)
+                            }
+                            .addOnFailureListener(onFailure)
+                    },
+                    onFailure = onFailure
+                )
+            },
+            onError = onFailure
+        )
+    }
+
+    // NOTE: Menyetujui permintaan upgrade WiFi, memperbarui paket dan status pembayaran di order_wifi, serta menerbitkan tagihan baru
+    fun konfirmasiUpgrade(
+        upgradeId: String,
+        technicianId: String = "U003",
+        technicianName: String = "Andi Teknisi",
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val upgradeRef = database.getReference(NODE_UPGRADE_WIFI).child(upgradeId)
+
+        upgradeRef.get().addOnSuccessListener { snapshot ->
+            val request = snapshot.getValue(UpgradeWifiRequest::class.java)
+            if (request == null) {
+                onFailure(Exception("Permintaan upgrade tidak ditemukan"))
+                return@addOnSuccessListener
+            }
+
+            val now = System.currentTimeMillis()
+            val sdf = SimpleDateFormat("dd MMM yyyy, HH:mm 'WIB'", Locale("id", "ID"))
+            val dateStr = sdf.format(Date(now))
+
+            val upgradeUpdates = mapOf<String, Any>(
+                "requestStatus" to "DISETUJUI",
+                "technicianId" to technicianId,
+                "technicianName" to technicianName,
+                "approvalDate" to dateStr,
+                "approvalTimestamp" to now
+            )
+
+            upgradeRef.updateChildren(upgradeUpdates).addOnSuccessListener {
+                val wifiRef = database.getReference(NODE_ORDER_WIFI).child(request.wifiServiceId)
+                val wifiUpdates = mapOf<String, Any>(
+                    "paketWifi" to request.newPackageName,
+                    "kecepatan" to request.newSpeed,
+                    "totalTagihan" to request.newPrice,
+                    "statusPembayaran" to "Menunggu Pembayaran"
+                )
+
+                wifiRef.updateChildren(wifiUpdates).addOnSuccessListener {
+                    val dayInMillis = 30L * 24 * 60 * 60 * 1000L
+                    val dueDateTimestamp = now + dayInMillis
+                    val sdfDate = SimpleDateFormat("dd MMM yyyy", Locale("id", "ID"))
+                    val issueDateStr = sdfDate.format(Date(now))
+                    val dueDateStr = sdfDate.format(Date(dueDateTimestamp))
+                    val invoiceId = "INV-${request.wifiServiceId}-UPG"
+
+                    val tagihanData = mapOf<String, Any>(
+                        "invoiceId" to invoiceId,
+                        "customerId" to request.customerId,
+                        "wifiServiceId" to request.wifiServiceId,
+                        "packageName" to request.newPackageName,
+                        "kecepatan" to request.newSpeed,
+                        "billingPeriodStart" to issueDateStr,
+                        "billingPeriodEnd" to dueDateStr,
+                        "issueDate" to issueDateStr,
+                        "dueDate" to dueDateStr,
+                        "amount" to request.newPrice,
+                        "paymentStatus" to "BELUM BAYAR",
+                        "paidAt" to 0L,
+                        "createdAt" to now,
+                        "dueDateTimestamp" to dueDateTimestamp,
+                        "metodeBayar" to "",
+                        "trxId" to ""
+                    )
+
+                    database.getReference(NODE_TAGIHAN_WIFI)
+                        .child(invoiceId)
+                        .setValue(tagihanData)
+
+                    val historyRef = database.getReference(NODE_ORDER_WIFI)
+                        .child(request.wifiServiceId)
+                        .child("riwayat_paket")
+                        .push()
+
+                    val historyData = mapOf<String, Any>(
+                        "upgradeId" to upgradeId,
+                        "oldPackage" to request.oldPackageName,
+                        "newPackage" to request.newPackageName,
+                        "oldSpeed" to request.oldSpeed,
+                        "newSpeed" to request.newSpeed,
+                        "oldPrice" to request.oldPrice,
+                        "newPrice" to request.newPrice,
+                        "changedAt" to now,
+                        "changedBy" to technicianName
+                    )
+
+                    historyRef.setValue(historyData)
+
+                    val notif = NotifikasiController.Notifikasi(
+                        userId = request.customerId,
+                        judul = "Upgrade WiFi Disetujui ✅",
+                        isi = "Permintaan upgrade ($upgradeId) ke ${request.newPackageName} (${request.newSpeed}) telah disetujui. Tagihan sebesar Rp ${request.newPrice} telah diterbitkan. Silakan bayar di menu Status atau Tagihan WiFi.",
+                        kategori = "WiFi",
+                        isRead = false
+                    )
+                    NotifikasiController().insertNotifikasi(notif, onSuccess = {}, onFailure = {})
+
+                    Log.d(TAG, "konfirmasiUpgrade success: $upgradeId")
+                    onSuccess()
+                }.addOnFailureListener(onFailure)
+            }.addOnFailureListener(onFailure)
+        }.addOnFailureListener(onFailure)
     }
 
     /*

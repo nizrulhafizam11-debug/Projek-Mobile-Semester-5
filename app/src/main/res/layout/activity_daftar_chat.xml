@@ -32,9 +32,8 @@
                 android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
@@ -54,23 +53,6 @@
                         android:textSize="20sp"
                         android:textStyle="bold" />
                 </LinearLayout>
-
-                <FrameLayout
-                    android:id="@+id/btnHeaderHelp"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_button_call"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Bantuan CS"
-                        android:src="@drawable/baseline_headset_24"
-                        app:tint="@color/primary_blue" />
-                </FrameLayout>
             </LinearLayout>
 
             <!-- Search Bar -->
@@ -117,71 +99,7 @@
                     app:tint="@color/text_muted" />
             </LinearLayout>
 
-            <!-- Filter Chips Row -->
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:scrollbars="none">
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <!-- Chip: Semua -->
-                    <TextView
-                        android:id="@+id/chipSemua"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_chip_active"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:text="Semua"
-                        android:textColor="@color/white"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
-
-                    <!-- Chip: Teknisi -->
-                    <TextView
-                        android:id="@+id/chipTeknisi"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_chip_inactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:text="Teknisi"
-                        android:textColor="@color/text_subtitle"
-                        android:textSize="12.5sp" />
-
-                    <!-- Chip: Layanan CS -->
-                    <TextView
-                        android:id="@+id/chipCS"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_chip_inactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:text="Layanan CS"
-                        android:textColor="@color/text_subtitle"
-                        android:textSize="12.5sp" />
-
-                    <!-- Chip: Belum Dibaca -->
-                    <TextView
-                        android:id="@+id/chipBelumDibaca"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_chip_inactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:text="Belum Dibaca"
-                        android:textColor="@color/text_subtitle"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-            </HorizontalScrollView>
 
             <!-- Quick Assistance Banner Card -->
             <com.google.android.material.card.MaterialCardView

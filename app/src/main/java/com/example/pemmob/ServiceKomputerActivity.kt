@@ -1,7 +1,16 @@
 package com.example.pemmob
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.location.Address
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -13,22 +22,45 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.pemmob.controller.ServisController
 import com.example.pemmob.controller.SessionManager
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
+import java.util.Locale
 
 class ServiceKomputerActivity : AppCompatActivity() {
 
     private val servisController = ServisController()
     private var selectedMetode = "Penjemputan Teknisi"
+    private lateinit var fusedLocationClient: FusedLocationProviderClient
+    private var isFetchingLocation = false
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val fineLocationGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] ?: false
+        val coarseLocationGranted = permissions[Manifest.permission.ACCESS_COARSE_LOCATION] ?: false
+        if (fineLocationGranted || coarseLocationGranted) {
+            fetchCurrentLocation()
+        } else {
+            Toast.makeText(this, "Izin lokasi diperlukan untuk mengisi alamat secara otomatis", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_service_komputer)
+
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -130,9 +162,135 @@ class ServiceKomputerActivity : AppCompatActivity() {
 
     private fun setupLokasiButton() {
         findViewById<View>(R.id.btnGunakanLokasi)?.setOnClickListener {
-            val etAlamat = findViewById<EditText>(R.id.etAlamat)
-            etAlamat?.setText("Jl. Sudirman No. 45, Karet Semanggi, Jakarta Selatan")
-            Toast.makeText(this, "Lokasi saat ini berhasil diterapkan", Toast.LENGTH_SHORT).show()
+            if (isFetchingLocation) {
+                Toast.makeText(this, "Sedang mengambil lokasi, mohon tunggu...", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            checkLocationPermissionAndFetch()
+        }
+    }
+
+    private fun checkLocationPermissionAndFetch() {
+        val fineGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (fineGranted || coarseGranted) {
+            fetchCurrentLocation()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun fetchCurrentLocation() {
+        val locationManager = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        val isGpsEnabled = locationManager?.isProviderEnabled(LocationManager.GPS_PROVIDER) ?: false
+        val isNetworkEnabled = locationManager?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ?: false
+
+        if (!isGpsEnabled && !isNetworkEnabled) {
+            Toast.makeText(this, "Silakan aktifkan GPS / Lokasi perangkat Anda", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val tvGunakanLokasi = findViewById<TextView>(R.id.tvGunakanLokasi)
+        tvGunakanLokasi?.text = "Mencari lokasi..."
+        isFetchingLocation = true
+        Toast.makeText(this, "Sedang mendeteksi lokasi saat ini...", Toast.LENGTH_SHORT).show()
+
+        val cancellationTokenSource = CancellationTokenSource()
+
+        fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cancellationTokenSource.token)
+            .addOnSuccessListener { location: Location? ->
+                if (location != null) {
+                    getAddressFromLocation(location)
+                } else {
+                    fusedLocationClient.lastLocation.addOnSuccessListener { lastLoc: Location? ->
+                        if (lastLoc != null) {
+                            getAddressFromLocation(lastLoc)
+                        } else {
+                            resetLocationUi()
+                            Toast.makeText(this, "Gagal mendapatkan lokasi. Pastikan GPS aktif.", Toast.LENGTH_SHORT).show()
+                        }
+                    }.addOnFailureListener {
+                        resetLocationUi()
+                        Toast.makeText(this, "Gagal mendapatkan lokasi saat ini.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            .addOnFailureListener { e ->
+                resetLocationUi()
+                Toast.makeText(this, "Gagal mendeteksi lokasi: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun resetLocationUi() {
+        isFetchingLocation = false
+        val tvGunakanLokasi = findViewById<TextView>(R.id.tvGunakanLokasi)
+        tvGunakanLokasi?.text = "Gunakan Lokasi Saat Ini"
+    }
+
+    private fun getAddressFromLocation(location: Location) {
+        val etAlamat = findViewById<EditText>(R.id.etAlamat)
+        Thread {
+            try {
+                val geocoder = Geocoder(this, Locale.forLanguageTag("id-ID"))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    geocoder.getFromLocation(location.latitude, location.longitude, 1) { addresses ->
+                        runOnUiThread {
+                            applyAddressResult(addresses, location, etAlamat)
+                        }
+                    }
+                } else {
+                    @Suppress("DEPRECATION")
+                    val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
+                    runOnUiThread {
+                        applyAddressResult(addresses, location, etAlamat)
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    resetLocationUi()
+                    etAlamat?.setText("Lokasi: ${location.latitude}, ${location.longitude}")
+                    Toast.makeText(this, "Lokasi koordinat berhasil didapatkan", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun applyAddressResult(addresses: List<Address>?, location: Location, etAlamat: EditText?) {
+        resetLocationUi()
+        if (!addresses.isNullOrEmpty()) {
+            val address = addresses[0]
+            val fullAddress = address.getAddressLine(0)
+                ?: listOfNotNull(
+                    address.thoroughfare,
+                    address.subLocality,
+                    address.locality,
+                    address.subAdminArea,
+                    address.adminArea
+                ).joinToString(", ")
+
+            if (fullAddress.isNotBlank()) {
+                etAlamat?.setText(fullAddress)
+                Toast.makeText(this, "Lokasi saat ini berhasil diterapkan", Toast.LENGTH_SHORT).show()
+            } else {
+                etAlamat?.setText("Lokasi: ${location.latitude}, ${location.longitude}")
+                Toast.makeText(this, "Lokasi koordinat berhasil didapatkan", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            etAlamat?.setText("Lokasi: ${location.latitude}, ${location.longitude}")
+            Toast.makeText(this, "Lokasi koordinat berhasil didapatkan", Toast.LENGTH_SHORT).show()
         }
     }
 

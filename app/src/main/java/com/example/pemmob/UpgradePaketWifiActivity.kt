@@ -1,16 +1,12 @@
 package com.example.pemmob
 
-import android.app.DatePickerDialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.ArrayAdapter
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -23,8 +19,6 @@ import com.example.pemmob.controller.WifiController
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Locale
 
 class UpgradePaketWifiActivity : AppCompatActivity() {
@@ -45,7 +39,6 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
     private var selectedPaketNama = "Paket Fast"
     private var selectedSpeed = "50 Mbps"
     private var selectedPrice = 325000
-    private var selectedTanggal = ""
 
     // Views
     private lateinit var tvCurrentPaketNama: TextView
@@ -68,10 +61,6 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
     private lateinit var tvSummaryTarifBaru: TextView
     private lateinit var tvSummarySelisih: TextView
 
-    private lateinit var cardJadwalUpgrade: MaterialCardView
-    private lateinit var etTanggalUpgrade: EditText
-    private lateinit var spinnerWaktuUpgrade: Spinner
-    private lateinit var etCatatanUpgrade: EditText
     private lateinit var btnKirimUpgrade: MaterialButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,7 +77,7 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
         loadDataFromIntentOrSession()
         setupCurrentPackageUI()
         setupUpgradeOptions()
-        setupJadwalAndSubmit()
+        setupSubmitButton()
     }
 
     private fun initViews() {
@@ -116,10 +105,9 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
         tvSummaryTarifBaru = findViewById(R.id.tvSummaryTarifBaru)
         tvSummarySelisih = findViewById(R.id.tvSummarySelisih)
 
-        cardJadwalUpgrade = findViewById(R.id.cardJadwalUpgrade)
-        etTanggalUpgrade = findViewById(R.id.etTanggalUpgrade)
-        spinnerWaktuUpgrade = findViewById(R.id.spinnerWaktuUpgrade)
-        etCatatanUpgrade = findViewById(R.id.etCatatanUpgrade)
+        // Sembunyikan card jadwal kunjungan teknisi (tidak diperlukan untuk upgrade)
+        findViewById<MaterialCardView>(R.id.cardJadwalUpgrade)?.visibility = View.GONE
+
         btnKirimUpgrade = findViewById(R.id.btnKirimUpgrade)
     }
 
@@ -138,7 +126,7 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
         tvCurrentPaketNama.text = currentPaket
         tvCurrentSpeed.text = currentSpeed
         tvCurrentPrice.text = "Rp ${formatRupiah(currentPrice)} /bln"
-        tvCurrentDetail.text = "ID Pelanggan: $currentTagihanId • Alamat: $currentAlamat"
+        tvCurrentDetail.text = "ID Layanan: $currentOrderId • Alamat: $currentAlamat"
     }
 
     private fun setupUpgradeOptions() {
@@ -154,51 +142,36 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
         tvSelisihUltra.text = if (selisihUltra > 0) "+Rp ${formatRupiah(selisihUltra)} /bln" else "Rp 0 /bln"
 
         when {
-            // Jika saat ini < 50 Mbps (misalnya Starter 30 Mbps, atau 10/20 Mbps)
             currentSpeedVal < 50 -> {
                 cardOptionFast.visibility = View.VISIBLE
                 cardOptionUltra.visibility = View.VISIBLE
                 cardMaxPackageNotice.visibility = View.GONE
                 cardRingkasanUpgrade.visibility = View.VISIBLE
-                cardJadwalUpgrade.visibility = View.VISIBLE
                 btnKirimUpgrade.isEnabled = true
                 btnKirimUpgrade.text = "Ajukan Upgrade Paket"
-
                 selectPackage("Fast")
             }
-
-            // Jika saat ini 50 Mbps (Paket Fast)
             currentSpeedVal in 50..99 -> {
                 cardOptionFast.visibility = View.GONE
                 cardOptionUltra.visibility = View.VISIBLE
                 cardMaxPackageNotice.visibility = View.GONE
                 cardRingkasanUpgrade.visibility = View.VISIBLE
-                cardJadwalUpgrade.visibility = View.VISIBLE
                 btnKirimUpgrade.isEnabled = true
                 btnKirimUpgrade.text = "Ajukan Upgrade Paket"
-
                 selectPackage("Ultra")
             }
-
-            // Jika saat ini sudah 100 Mbps (Paket Tertinggi Ultra)
             else -> {
                 cardOptionFast.visibility = View.GONE
                 cardOptionUltra.visibility = View.GONE
                 cardMaxPackageNotice.visibility = View.VISIBLE
                 cardRingkasanUpgrade.visibility = View.GONE
-                cardJadwalUpgrade.visibility = View.GONE
                 btnKirimUpgrade.isEnabled = false
                 btnKirimUpgrade.text = "Sudah Paket Tertinggi"
             }
         }
 
-        cardOptionFast.setOnClickListener {
-            selectPackage("Fast")
-        }
-
-        cardOptionUltra.setOnClickListener {
-            selectPackage("Ultra")
-        }
+        cardOptionFast.setOnClickListener { selectPackage("Fast") }
+        cardOptionUltra.setOnClickListener { selectPackage("Ultra") }
     }
 
     private fun selectPackage(type: String) {
@@ -211,14 +184,12 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
             selectedSpeed = "50 Mbps"
             selectedPrice = 325000
 
-            // Highlight Fast
             cardOptionFast.strokeColor = colorPrimary
             cardOptionFast.strokeWidth = 4
             cardOptionFast.setCardBackgroundColor(Color.parseColor("#F8FAFC"))
             ivRadioFast.setImageResource(R.drawable.baseline_check_circle_24)
             ivRadioFast.setColorFilter(colorPrimary)
 
-            // Reset Ultra
             cardOptionUltra.strokeColor = colorStrokeDefault
             cardOptionUltra.strokeWidth = 2
             cardOptionUltra.setCardBackgroundColor(Color.WHITE)
@@ -229,14 +200,12 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
             selectedSpeed = "100 Mbps"
             selectedPrice = 525000
 
-            // Highlight Ultra
             cardOptionUltra.strokeColor = colorPrimary
             cardOptionUltra.strokeWidth = 4
             cardOptionUltra.setCardBackgroundColor(Color.parseColor("#F8FAFC"))
             ivRadioUltra.setImageResource(R.drawable.baseline_check_circle_24)
             ivRadioUltra.setColorFilter(colorPrimary)
 
-            // Reset Fast
             cardOptionFast.strokeColor = colorStrokeDefault
             cardOptionFast.strokeWidth = 2
             cardOptionFast.setCardBackgroundColor(Color.WHITE)
@@ -254,77 +223,73 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
         tvSummarySelisih.text = if (selisih > 0) "+Rp ${formatRupiah(selisih)} /bln" else "Rp 0 /bln"
     }
 
-    private fun setupJadwalAndSubmit() {
-        val waktuList = arrayOf(
-            "Pagi (09:00 - 12:00 WIB)",
-            "Siang (13:00 - 15:00 WIB)",
-            "Sore (15:30 - 18:00 WIB)"
-        )
-        val adapterWaktu = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, waktuList)
-        spinnerWaktuUpgrade.adapter = adapterWaktu
-
-        // Default tanggal besok
-        val cal = Calendar.getInstance()
-        cal.add(Calendar.DAY_OF_YEAR, 1)
-        val sdfDisplay = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("id", "ID"))
-        selectedTanggal = sdfDisplay.format(cal.time)
-        etTanggalUpgrade.setText(selectedTanggal)
-
-        etTanggalUpgrade.setOnClickListener {
-            val c = Calendar.getInstance()
-            val year = c.get(Calendar.YEAR)
-            val month = c.get(Calendar.MONTH)
-            val day = c.get(Calendar.DAY_OF_MONTH)
-
-            val dpd = DatePickerDialog(this, { _, y, m, d ->
-                val pickedCal = Calendar.getInstance()
-                pickedCal.set(y, m, d)
-                selectedTanggal = sdfDisplay.format(pickedCal.time)
-                etTanggalUpgrade.setText(selectedTanggal)
-            }, year, month, day)
-
-            dpd.datePicker.minDate = System.currentTimeMillis()
-            dpd.show()
-        }
-
+    private fun setupSubmitButton() {
         btnKirimUpgrade.setOnClickListener {
-            handleSubmitUpgrade()
+            showConfirmationDialog()
         }
     }
 
-    private fun handleSubmitUpgrade() {
-        if (selectedTanggal.isBlank()) {
-            Toast.makeText(this, "Silakan pilih tanggal kunjungan terlebih dahulu", Toast.LENGTH_SHORT).show()
-            return
+    // Menampilkan dialog ringkasan sebelum mengirim permintaan upgrade
+    private fun showConfirmationDialog() {
+        val selisih = selectedPrice - currentPrice
+
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_konfirmasi_upgrade, null)
+        val dialog = AlertDialog.Builder(this)
+            .setView(dialogView)
+            .setCancelable(true)
+            .create()
+
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        dialogView.findViewById<TextView>(R.id.tvNamaPelanggan).text = currentNama
+        dialogView.findViewById<TextView>(R.id.tvLayananWifi).text = "$currentOrderId - $currentPaket"
+        dialogView.findViewById<TextView>(R.id.tvAlamatPemasangan).text = currentAlamat
+        dialogView.findViewById<TextView>(R.id.tvPaketLama).text = "$currentPaket ($currentSpeed)"
+        dialogView.findViewById<TextView>(R.id.tvPaketBaru).text = "$selectedPaketNama ($selectedSpeed)"
+        dialogView.findViewById<TextView>(R.id.tvHargaLama).text = "Rp ${formatRupiah(currentPrice)} /bln"
+        dialogView.findViewById<TextView>(R.id.tvHargaBaru).text = "Rp ${formatRupiah(selectedPrice)} /bln"
+        dialogView.findViewById<TextView>(R.id.tvSelisihBiaya).text = "+Rp ${formatRupiah(selisih)} /bln"
+
+        dialogView.findViewById<MaterialButton>(R.id.btnKirimPermintaan).setOnClickListener {
+            dialog.dismiss()
+            handleSubmitUpgrade()
         }
 
-        val waktu = spinnerWaktuUpgrade.selectedItem.toString()
-        val catatan = etCatatanUpgrade.text.toString().trim()
+        dialogView.findViewById<MaterialButton>(R.id.btnBatalUpgrade).setOnClickListener {
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
+    private fun handleSubmitUpgrade() {
         val userId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val selisih = selectedPrice - currentPrice
 
         btnKirimUpgrade.isEnabled = false
         btnKirimUpgrade.text = "Mengirim Pengajuan..."
 
-        val order = WifiController.WifiOrder(
-            userId = userId,
-            namaPelanggan = currentNama,
-            nomorHp = currentNoHp,
-            alamat = currentAlamat,
-            jenisLayanan = "Upgrade Paket ($currentPaket ke $selectedPaketNama)",
-            paketWifi = selectedPaketNama,
-            kecepatan = selectedSpeed,
-            totalTagihan = selectedPrice,
-            statusPembayaran = "Menunggu Pembayaran",
-            statusPemasangan = "Menunggu Konfirmasi Jadwal",
-            tanggalPemasangan = selectedTanggal,
-            waktuPemasangan = waktu,
-            catatan = catatan
+        val request = WifiController.UpgradeWifiRequest(
+            customerId = userId,
+            customerName = currentNama,
+            customerPhone = currentNoHp,
+            wifiServiceId = currentOrderId,
+            installationAddress = currentAlamat,
+            oldPackageId = currentOrderId,
+            newPackageId = "",
+            oldPackageName = currentPaket,
+            newPackageName = "$selectedPaketNama ($selectedSpeed)",
+            oldSpeed = currentSpeed,
+            newSpeed = selectedSpeed,
+            oldPrice = currentPrice,
+            newPrice = selectedPrice,
+            priceDifference = selisih
         )
 
-        wifiController.createOrder(
-            order = order,
-            onSuccess = { newIdOrder ->
-                showSuccessUpgradeDialog(newIdOrder)
+        wifiController.createUpgradeRequest(
+            request = request,
+            onSuccess = { upgradeId ->
+                showSuccessUpgradeDialog(upgradeId)
             },
             onFailure = { error ->
                 btnKirimUpgrade.isEnabled = true
@@ -334,7 +299,7 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
         )
     }
 
-    private fun showSuccessUpgradeDialog(idOrder: String) {
+    private fun showSuccessUpgradeDialog(upgradeId: String) {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_rekomendasi_pasang_wifi, null)
         val dialog = AlertDialog.Builder(this)
             .setView(dialogView)
@@ -353,7 +318,7 @@ class UpgradePaketWifiActivity : AppCompatActivity() {
         ivIcon.setColorFilter(ContextCompat.getColor(this, R.color.indicator_green))
 
         tvTitle.text = "Pengajuan Upgrade Berhasil!"
-        tvMessage.text = "Pengajuan upgrade ke $selectedPaketNama ($selectedSpeed) dengan ID pesanan $idOrder telah berhasil dikirim. Teknisi kami akan menghubungi Anda untuk konfirmasi jadwal kunjungan."
+        tvMessage.text = "Pengajuan upgrade ke $selectedPaketNama ($selectedSpeed) dengan ID $upgradeId telah berhasil dikirim.\n\nTeknisi kami akan memeriksa dan mengkonfirmasi permintaan upgrade Anda. Silakan cek status pengajuan secara berkala."
 
         btnPasangBaru.text = "Selesai"
         btnPasangBaru.visibility = View.VISIBLE
