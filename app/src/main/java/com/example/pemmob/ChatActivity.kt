@@ -1,7 +1,6 @@
 package com.example.pemmob
 
 import android.os.Bundle
-import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -39,15 +38,9 @@ class ChatActivity : BaseActivity() {
 
     private fun setupChatHeader() {
         chatTitle = intent.getStringExtra("EXTRA_TITLE") ?: "Andi Teknisi"
-        val subtitle = intent.getStringExtra("EXTRA_SUBTITLE") ?: "Online · Menuju lokasi Anda"
-        val isOnline = intent.getBooleanExtra("EXTRA_IS_ONLINE", true)
         val prefilled = intent.getStringExtra("EXTRA_PREFILLED_MESSAGE")
 
         findViewById<TextView>(R.id.tvChatTitle)?.text = chatTitle
-        findViewById<TextView>(R.id.tvChatSubtitle)?.text = subtitle
-        findViewById<View>(R.id.viewChatOnlineIndicator)?.setBackgroundResource(
-            if (isOnline) R.drawable.bg_circle_green else R.drawable.bg_circle_offline
-        )
 
         if (!prefilled.isNullOrBlank()) {
             findViewById<EditText>(R.id.etChatInput)?.setText(prefilled)
@@ -73,7 +66,7 @@ class ChatActivity : BaseActivity() {
                 user1 = currentUserId,
                 user2 = partnerId,
                 title = chatTitle,
-                subtitle = "Online · Menuju lokasi Anda"
+                subtitle = "Teknisi KOMNET"
             )
         }
         android.util.Log.d("ChatActivity", "initRoomAndObserve: roomId akhir = '$roomId'")
@@ -86,8 +79,8 @@ class ChatActivity : BaseActivity() {
             roomId = roomId,
             onUpdate = { messages ->
                 android.util.Log.d("ChatActivity", "Pesan diterima dari Firebase: jumlah = ${messages.size}")
-                messages.forEach { msg ->
-                    android.util.Log.d("ChatActivity", "Msg: sender=${msg.senderId}, text=${msg.message}")
+                if (messages.any { it.senderId.isNotBlank() && it.senderId != currentUserId && !it.isRead }) {
+                    chatController.markRoomMessagesAsRead(roomId, currentUserId)
                 }
                 messageAdapter.submitList(messages.toList()) {
                     if (messages.isNotEmpty()) {
@@ -108,11 +101,6 @@ class ChatActivity : BaseActivity() {
         // Tombol kembali ke daftar chat
         findViewById<FrameLayout>(R.id.btnBackChat)?.setOnClickListener {
             finish()
-        }
-
-        // Tombol telepon di header
-        findViewById<FrameLayout>(R.id.btnCallChat)?.setOnClickListener {
-            showToast("Menghubungi $chatTitle...")
         }
 
         // Tombol kirim pesan

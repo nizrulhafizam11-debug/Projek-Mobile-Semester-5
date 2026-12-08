@@ -254,34 +254,12 @@
             app:strokeWidth="1.5dp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnModalBayarTagihan"
-            style="@style/Widget.MaterialComponents.Button"
-            android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1.3"
-            android:backgroundTint="#059669"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:text="Bayar Tagihan"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:visibility="gone"
-            app:cornerRadius="10dp"
-            app:icon="@drawable/ic_receipt"
-            app:iconGravity="textStart"
-            app:iconSize="16dp"
-            app:iconTint="@color/white" />
-
-        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnModalChat"
             style="@style/Widget.MaterialComponents.Button"
             android:layout_width="0dp"
             android:layout_height="44dp"
             android:layout_marginStart="8dp"
-            android:layout_weight="1.1"
+            android:layout_weight="1"
             android:backgroundTint="@color/primary_blue"
             android:insetTop="0dp"
             android:insetBottom="0dp"

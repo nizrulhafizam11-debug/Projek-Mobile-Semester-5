@@ -43,7 +43,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.06"
-                        android:text="SAHABAT TEKNISI"
+                        android:text="KOMNET"
                         android:textColor="@color/text_subtitle"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -56,24 +56,6 @@
                         android:textSize="20sp"
                         android:textStyle="bold" />
                 </LinearLayout>
-
-                <FrameLayout
-                    android:id="@+id/btnNotifStatus"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_circle_icon_btn"
-                    android:backgroundTint="#EFF6FF"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Notifikasi"
-                        android:src="@drawable/ic_bell"
-                        app:tint="@color/primary_blue" />
-                </FrameLayout>
             </LinearLayout>
 
             <!-- Segmented Category Tabs -->
@@ -534,13 +516,35 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <ImageView
-                android:id="@+id/ivNavChat"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:contentDescription="Menu Chat"
-                android:src="@drawable/ic_nav_chat"
-                app:tint="@color/nav_inactive" />
+            <FrameLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <ImageView
+                    android:id="@+id/ivNavChat"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="Menu Chat"
+                    android:src="@drawable/ic_nav_chat"
+                    app:tint="@color/nav_inactive" />
+
+                <TextView
+                    android:id="@+id/tvBadgeNavChat"
+                    android:layout_width="wrap_content"
+                    android:layout_height="15dp"
+                    android:minWidth="15dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="-4dp"
+                    android:layout_marginEnd="-6dp"
+                    android:background="@drawable/bg_badge_unread"
+                    android:gravity="center"
+                    android:paddingHorizontal="4dp"
+                    android:text="1"
+                    android:textColor="@color/white"
+                    android:textSize="9sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/tvNavChat"

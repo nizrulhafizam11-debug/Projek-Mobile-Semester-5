@@ -90,7 +90,7 @@ class DaftarChatActivity : BaseActivity() {
                         ChatRoomItem(
                             roomId = room.roomId,
                             title = if (room.title.isNotBlank()) room.title else "Andi Teknisi",
-                            subtitle = if (room.statusSubtitle.isNotBlank()) room.statusSubtitle else "Online · Siaga",
+                            subtitle = if (room.statusSubtitle.isNotBlank()) room.statusSubtitle else "Teknisi KOMNET",
                             tag = "Teknisi",
                             category = "Teknisi",
                             lastMessage = lastMsgDisplay,
@@ -192,19 +192,12 @@ class DaftarChatActivity : BaseActivity() {
     private fun bindCardData(card: View, item: ChatRoomItem) {
         val tvTitle = card.findViewById<TextView>(R.id.tvChatTitle)
         val tvTime = card.findViewById<TextView>(R.id.tvChatTime)
-        val tvTag = card.findViewById<TextView>(R.id.tvChatTag)
         val tvLastMsg = card.findViewById<TextView>(R.id.tvChatLastMsg)
         val tvUnread = card.findViewById<TextView>(R.id.tvUnreadBadge)
-        val dotOnline = card.findViewById<View>(R.id.dotOnline)
 
         tvTitle?.text = item.title
         tvTime?.text = item.time
-        tvTag?.text = item.tag
         tvLastMsg?.text = item.lastMessage
-
-        dotOnline?.setBackgroundResource(
-            if (item.isOnline) R.drawable.bg_circle_green else R.drawable.bg_circle_offline
-        )
 
         if (item.unreadCount > 0) {
             tvUnread?.text = item.unreadCount.toString()
@@ -245,19 +238,15 @@ class DaftarChatActivity : BaseActivity() {
         val intent = Intent(this, ChatActivity::class.java).apply {
             putExtra("EXTRA_ROOM_ID", roomId)
             putExtra("EXTRA_TITLE", "Andi Teknisi")
-            putExtra("EXTRA_SUBTITLE", "Online · Menuju lokasi Anda")
-            putExtra("EXTRA_IS_ONLINE", true)
         }
         startActivity(intent)
     }
 
-    // NOTE: Berpindah ke ChatActivity dengan meneruskan detail nama, status, dan roomId
+    // NOTE: Berpindah ke ChatActivity dengan meneruskan detail nama dan roomId
     private fun openChatRoom(item: ChatRoomItem) {
         val intent = Intent(this, ChatActivity::class.java).apply {
             putExtra("EXTRA_ROOM_ID", item.roomId)
             putExtra("EXTRA_TITLE", item.title)
-            putExtra("EXTRA_SUBTITLE", item.subtitle)
-            putExtra("EXTRA_IS_ONLINE", item.isOnline)
         }
         startActivity(intent)
     }

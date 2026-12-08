@@ -70,7 +70,7 @@
                 </FrameLayout>
             </LinearLayout>
 
-            <!-- 2. Header Bar (Back + Title + Unduh Rekap) -->
+            <!-- 2. Header Bar (Back + Title) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -111,38 +111,6 @@
                         android:text="Kelola pembayaran &amp; langganan resmi"
                         android:textColor="@color/text_muted"
                         android:textSize="11sp" />
-                </LinearLayout>
-
-                <!-- Tombol Unduh Rekap -->
-                <LinearLayout
-                    android:id="@+id/btnUnduhRekap"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_badge_baru"
-                    android:backgroundTint="#EFF6FF"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="10dp"
-                    android:paddingTop="6dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="6dp">
-
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:src="@drawable/ic_receipt"
-                        app:tint="@color/primary_blue" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="Unduh Rekap"
-                        android:textColor="@color/primary_blue"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 

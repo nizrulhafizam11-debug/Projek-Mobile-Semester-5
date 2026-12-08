@@ -4,16 +4,21 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.example.pemmob.controller.ChatController
+import com.example.pemmob.controller.SessionManager
 
 /**
  * Kelas dasar yang menyediakan fungsionalitas bottom navigation bersama
- * untuk semua halaman (Home, Status, Chat, Profil).
+ * untuk semua halaman (Home, Status, Chat, Profil), termasuk badge notifikasi chat belum terbaca.
  */
 abstract class BaseActivity : AppCompatActivity() {
+
+    private val baseChatController by lazy { ChatController() }
+    private val unreadBadgeListenerKey by lazy { "nav_unread_${this::class.java.simpleName}" }
 
     /**
      * Kembalikan ID tab yang sedang aktif:
@@ -40,6 +45,25 @@ abstract class BaseActivity : AppCompatActivity() {
             insets
         }
         setupBottomNav()
+        observeChatUnreadBadge()
+    }
+
+    private fun observeChatUnreadBadge() {
+        val badgeView = findViewById<TextView>(R.id.tvBadgeNavChat) ?: return
+        val userId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        baseChatController.observeTotalUnreadCount(userId, unreadBadgeListenerKey) { totalUnread ->
+            if (totalUnread > 0) {
+                badgeView.visibility = View.VISIBLE
+                badgeView.text = if (totalUnread > 99) "99+" else totalUnread.toString()
+            } else {
+                badgeView.visibility = View.GONE
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        baseChatController.removeListener(unreadBadgeListenerKey)
     }
 
     private fun setupBottomNav() {

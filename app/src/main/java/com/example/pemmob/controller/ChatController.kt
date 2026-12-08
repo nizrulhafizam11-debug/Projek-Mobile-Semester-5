@@ -4,7 +4,7 @@ import com.google.firebase.database.*
 
 /**
  * Controller untuk mengelola fitur perpesanan/chatting antara pelanggan dan teknisi
- * agar sinkron dengan file View ChatActivity (pengiriman pesan realtime, pemantauan status teknisi online).
+ * agar sinkron dengan file View ChatActivity (pengiriman pesan realtime, pemantauan status pesan terbaca).
  */
 class ChatController {
 
@@ -21,6 +21,8 @@ class ChatController {
         var senderName: String = "",
         var message: String = "",
         var timestamp: Long = 0L,
+        @get:PropertyName("isRead")
+        @set:PropertyName("isRead")
         var isRead: Boolean = false
     )
 
@@ -88,10 +90,11 @@ class ChatController {
 
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val list = snapshot.children.mapNotNull {
-                    it.getValue(ChatRoom::class.java)
-                }.filter {
-                    it.participants.containsKey(userId)
+                val list = snapshot.children.mapNotNull { roomSnap ->
+                    val room = roomSnap.getValue(ChatRoom::class.java) ?: return@mapNotNull null
+                    if (!room.participants.containsKey(userId)) return@mapNotNull null
+                    room.unreadCount = countUnreadMessages(roomSnap, userId)
+                    room
                 }.sortedByDescending {
                     it.lastTime
                 }
@@ -104,6 +107,70 @@ class ChatController {
         }
 
         listenerManager.registerListener(key, ref, listener)
+    }
+
+    // NOTE: Menghitung jumlah pesan belum terbaca dari lawan bicara pada suatu room
+    private fun countUnreadMessages(roomSnap: DataSnapshot, currentUserId: String): Int {
+        var unread = 0
+        for (msgSnap in roomSnap.child("messages").children) {
+            val senderId = msgSnap.child("senderId").getValue(String::class.java) ?: ""
+            val isReadVal = msgSnap.child("isRead").getValue(Boolean::class.java)
+                ?: msgSnap.child("read").getValue(Boolean::class.java)
+                ?: false
+            if (senderId.isNotBlank() && senderId != currentUserId && !isReadVal) {
+                unread++
+            }
+        }
+        return unread
+    }
+
+    // NOTE: Memantau total pesan chat yang belum terbaca milik user secara realtime untuk badge navigasi
+    fun observeTotalUnreadCount(
+        userId: String,
+        listenerKey: String,
+        onUpdate: (Int) -> Unit
+    ) {
+        val ref = database.getReference("chatRooms")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                var totalUnread = 0
+                for (roomSnap in snapshot.children) {
+                    val room = roomSnap.getValue(ChatRoom::class.java) ?: continue
+                    if (!room.participants.containsKey(userId)) continue
+                    val isCs = room.category.equals("Layanan CS", ignoreCase = true) ||
+                        room.title.contains("Customer Service", ignoreCase = true) ||
+                        room.category.contains("CS", ignoreCase = true)
+                    if (isCs) continue
+                    totalUnread += countUnreadMessages(roomSnap, userId)
+                }
+                onUpdate(totalUnread)
+            }
+
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        listenerManager.registerListener(listenerKey, ref, listener)
+    }
+
+    // NOTE: Menandai seluruh pesan dari lawan bicara di dalam room sebagai sudah terbaca
+    fun markRoomMessagesAsRead(roomId: String, currentUserId: String) {
+        if (roomId.isBlank() || currentUserId.isBlank()) return
+        val messagesRef = database.getReference("chatRooms").child(roomId).child("messages")
+        messagesRef.get().addOnSuccessListener { snapshot ->
+            val updates = mutableMapOf<String, Any?>()
+            for (msgSnap in snapshot.children) {
+                val msgKey = msgSnap.key ?: continue
+                val senderId = msgSnap.child("senderId").getValue(String::class.java) ?: ""
+                val isReadVal = msgSnap.child("isRead").getValue(Boolean::class.java)
+                    ?: msgSnap.child("read").getValue(Boolean::class.java)
+                    ?: false
+                if (senderId.isNotBlank() && senderId != currentUserId && !isReadVal) {
+                    updates["$msgKey/isRead"] = true
+                }
+            }
+            if (updates.isNotEmpty()) {
+                messagesRef.updateChildren(updates)
+            }
+        }
     }
 
     // NOTE: Mengambil seluruh daftar room chat secara realtime (untuk Teknisi/Admin memantau percakapan)

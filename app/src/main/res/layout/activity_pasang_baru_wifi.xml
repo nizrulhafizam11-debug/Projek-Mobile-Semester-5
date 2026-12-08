@@ -771,111 +771,26 @@
                         </FrameLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Tombol Gunakan Lokasi Ini -->
+                    <!-- Tombol Cek Ketersediaan Jaringan -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnGunakanLokasiIni"
                         android:layout_width="match_parent"
                         android:layout_height="46dp"
                         android:layout_marginTop="10dp"
                         android:backgroundTint="@color/primary_blue"
-                        android:text="Gunakan Lokasi Ini"
+                        android:text="Cek Ketersediaan Jaringan"
                         android:textColor="@color/white"
                         android:textSize="13.5sp"
                         android:textStyle="bold"
                         app:cornerRadius="12dp" />
 
-                    <!-- Quick Location Chips for Bengkalis -->
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="Pilihan Cepat Wilayah Bengkalis:"
-                        android:textColor="@color/text_subtitle"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
-
-                    <HorizontalScrollView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:scrollbars="none">
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/chipBengkalisKota"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:paddingStart="10dp"
-                                android:paddingEnd="10dp"
-                                android:text="Bengkalis Kota"
-                                android:textColor="@color/primary_blue"
-                                android:textSize="11sp"
-                                app:strokeColor="@color/primary_blue" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/chipDamon"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:layout_marginStart="6dp"
-                                android:paddingStart="10dp"
-                                android:paddingEnd="10dp"
-                                android:text="Dusun Damon"
-                                android:textColor="@color/text_body"
-                                android:textSize="11sp"
-                                app:strokeColor="@color/card_stroke" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/chipWonobari"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:layout_marginStart="6dp"
-                                android:paddingStart="10dp"
-                                android:paddingEnd="10dp"
-                                android:text="Wonosari"
-                                android:textColor="@color/text_body"
-                                android:textSize="11sp"
-                                app:strokeColor="@color/card_stroke" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/chipKelapapati"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:layout_marginStart="6dp"
-                                android:paddingStart="10dp"
-                                android:paddingEnd="10dp"
-                                android:text="Kelapapati"
-                                android:textColor="@color/text_body"
-                                android:textSize="11sp"
-                                app:strokeColor="@color/card_stroke" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/chipAirPutih"
-                                style="@style/Widget.Material3.Button.OutlinedButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="36dp"
-                                android:layout_marginStart="6dp"
-                                android:paddingStart="10dp"
-                                android:paddingEnd="10dp"
-                                android:text="Air Putih"
-                                android:textColor="@color/text_body"
-                                android:textSize="11sp"
-                                app:strokeColor="@color/card_stroke" />
-                        </LinearLayout>
-                    </HorizontalScrollView>
-
                     <!-- Selected Location Info Card -->
                     <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardRincianAlamatPeta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
+                        android:visibility="gone"
                         app:cardBackgroundColor="@color/white"
                         app:cardCornerRadius="16dp"
                         app:cardElevation="0dp"

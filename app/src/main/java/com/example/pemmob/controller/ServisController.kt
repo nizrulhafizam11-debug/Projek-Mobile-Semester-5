@@ -37,7 +37,7 @@ class ServisController {
      *
      * Menyimpan identitas tiket, informasi pelanggan, detail perangkat,
      * keluhan kerusakan, metode layanan, alamat, status pengerjaan,
-     * waktu pengajuan, dan hasil servis.
+     * waktu pengajuan, riwayat aktivitas teknisi, dan hasil servis.
      *
      * @property idServis ID unik pengajuan servis yang digunakan sebagai key di Firebase.
      * @property idTiket Nomor tiket servis yang ditampilkan kepada pelanggan.
@@ -58,8 +58,35 @@ class ServisController {
      * @property status Status alternatif untuk kompatibilitas data status.
      * @property tanggalMasuk Waktu pengajuan servis dalam format timestamp.
      * @property tanggalDibuat Tanggal pengajuan servis dalam format teks.
-     * @property hasilServis Keterangan hasil pengerjaan atau perbaikan perangkat.
+     * @property waktuMulai Timestamp waktu mulai pengerjaan servis oleh teknisi.
+     * @property tanggalMulai Teks tanggal dan waktu mulai pengerjaan servis.
+     * @property waktuDitunda Timestamp waktu penundaan servis jika terjadi.
+     * @property tanggalDitunda Teks tanggal dan waktu penundaan servis.
+     * @property waktuSelesai Timestamp waktu penyelesaian servis.
+     * @property tanggalSelesai Teks tanggal dan waktu penyelesaian servis.
+     * @property alasanPenundaan Alasan penundaan servis dari teknisi.
+     * @property hasilPemeriksaan Hasil pemeriksaan perangkat oleh teknisi.
+     * @property catatanTeknisi Catatan tambahan dari teknisi.
+     * @property deskripsiPekerjaan Deskripsi pekerjaan yang dilakukan teknisi.
+     * @property penyebabKerusakan Penyebab kerusakan yang ditemukan teknisi.
+     * @property tindakanPerbaikan Tindakan perbaikan yang dilakukan teknisi.
+     * @property komponenDiganti Informasi komponen yang diganti saat perbaikan.
+     * @property fotoHasilBase64 Foto hasil perbaikan dalam format Base64.
+     * @property namaTeknisi Nama teknisi yang menangani pesanan servis.
+     * @property hasilServis Keterangan ringkasan hasil pengerjaan atau perbaikan perangkat.
      */
+    @IgnoreExtraProperties
+    data class RiwayatAktivitasServis(
+        var id: String = "",
+        var status: String = "",
+        var judul: String = "",
+        var deskripsi: String = "",
+        var catatan: String = "",
+        var namaTeknisi: String = "",
+        var timestamp: Long = 0L,
+        var tanggalFormatted: String = ""
+    )
+
     @IgnoreExtraProperties
     data class ServisKomputer(
         var idServis: String = "",
@@ -81,7 +108,23 @@ class ServisController {
         var status: String = "",
         var tanggalMasuk: Long = 0L,
         var tanggalDibuat: String = "13 Okt 2026, 09:30 WIB",
-        var hasilServis: String = ""
+        var waktuMulai: Long = 0L,
+        var tanggalMulai: String = "",
+        var waktuDitunda: Long = 0L,
+        var tanggalDitunda: String = "",
+        var waktuSelesai: Long = 0L,
+        var tanggalSelesai: String = "",
+        var alasanPenundaan: String = "",
+        var hasilPemeriksaan: String = "",
+        var catatanTeknisi: String = "",
+        var deskripsiPekerjaan: String = "",
+        var penyebabKerusakan: String = "",
+        var tindakanPerbaikan: String = "",
+        var komponenDiganti: String = "",
+        var fotoHasilBase64: String = "",
+        var namaTeknisi: String = "",
+        var hasilServis: String = "",
+        var riwayatAktivitas: Map<String, RiwayatAktivitasServis> = emptyMap()
     ) {
         /**
          * Mengambil status servis yang akan ditampilkan pada antarmuka aplikasi.

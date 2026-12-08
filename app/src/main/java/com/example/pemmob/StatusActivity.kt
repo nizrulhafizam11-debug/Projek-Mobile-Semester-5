@@ -101,10 +101,6 @@ class StatusActivity : BaseActivity() {
     }
 
     private fun setupClickListeners() {
-        findViewById<FrameLayout>(R.id.btnNotifStatus)?.setOnClickListener {
-            showToast("Notifikasi dibuka")
-        }
-
         findViewById<MaterialButton>(R.id.btnPesanWifiBaru)?.setOnClickListener {
             startActivity(Intent(this, PasangBaruWifiActivity::class.java))
         }
@@ -259,37 +255,6 @@ class StatusActivity : BaseActivity() {
         val price = if (order.totalTagihan > 0) order.totalTagihan else wifiController.calculatePrice(order.paketWifi)
         tvPrice?.text = "Rp ${formatNumber(price)} /bln"
 
-        // Status Tagihan & Pembayaran pada Card
-        val layoutPaymentStatus = card.findViewById<LinearLayout>(R.id.layoutWifiPaymentStatus)
-        val tvPaymentLabel = card.findViewById<TextView>(R.id.tvWifiPaymentStatusLabel)
-        val tvPaymentAmount = card.findViewById<TextView>(R.id.tvWifiPaymentAmount)
-        val btnBayar = card.findViewById<MaterialButton>(R.id.btnWifiBayarTagihan)
-
-        val isBelumBayarCard = order.statusPembayaran.contains("menunggu", ignoreCase = true) ||
-                order.statusPembayaran.contains("belum", ignoreCase = true)
-
-        if (isBelumBayarCard) {
-            layoutPaymentStatus?.visibility = View.VISIBLE
-            tvPaymentLabel?.text = "Tagihan: ${order.statusPembayaran}"
-            tvPaymentAmount?.text = "Rp ${formatNumber(price)}"
-            btnBayar?.visibility = View.VISIBLE
-            btnBayar?.setOnClickListener {
-                val intent = Intent(this, BayarWifiActivity::class.java).apply {
-                    putExtra("EXTRA_ID_ORDER", order.idOrder)
-                    putExtra("EXTRA_INVOICE_ID", "INV-${order.idOrder}-UPG")
-                    putExtra("EXTRA_ID_TAGIHAN", "INV-${order.idOrder}-UPG")
-                    putExtra("EXTRA_NAMA", order.namaPelanggan.ifBlank { SessionManager.userName })
-                    putExtra("EXTRA_PERIODE", order.periode.ifBlank { "Bulan Ini" })
-                    putExtra("EXTRA_TOTAL", "Rp ${formatNumber(price)}")
-                    putExtra("EXTRA_AMOUNT", price)
-                }
-                startActivity(intent)
-            }
-        } else {
-            layoutPaymentStatus?.visibility = View.GONE
-            btnBayar?.visibility = View.GONE
-        }
-
         // Tanggal pemesanan
         val tanggalText = if (order.tanggalPemasangan.isNotBlank()) {
             order.tanggalPemasangan
@@ -385,29 +350,6 @@ class StatusActivity : BaseActivity() {
 
         val price = if (order.totalTagihan > 0) order.totalTagihan else wifiController.calculatePrice(order.paketWifi)
         tvPrice?.text = "Rp ${formatNumber(price)} /bln"
-
-        val btnModalBayar = view.findViewById<MaterialButton>(R.id.btnModalBayarTagihan)
-        val isBelumBayarModal = order.statusPembayaran.contains("menunggu", ignoreCase = true) ||
-                order.statusPembayaran.contains("belum", ignoreCase = true)
-
-        if (isBelumBayarModal) {
-            btnModalBayar?.visibility = View.VISIBLE
-            btnModalBayar?.setOnClickListener {
-                dialog.dismiss()
-                val intent = Intent(this, BayarWifiActivity::class.java).apply {
-                    putExtra("EXTRA_ID_ORDER", order.idOrder)
-                    putExtra("EXTRA_INVOICE_ID", "INV-${order.idOrder}-UPG")
-                    putExtra("EXTRA_ID_TAGIHAN", "INV-${order.idOrder}-UPG")
-                    putExtra("EXTRA_NAMA", order.namaPelanggan.ifBlank { SessionManager.userName })
-                    putExtra("EXTRA_PERIODE", order.periode.ifBlank { "Bulan Ini" })
-                    putExtra("EXTRA_TOTAL", "Rp ${formatNumber(price)}")
-                    putExtra("EXTRA_AMOUNT", price)
-                }
-                startActivity(intent)
-            }
-        } else {
-            btnModalBayar?.visibility = View.GONE
-        }
 
         val tanggalText = if (order.tanggalPemasangan.isNotBlank()) {
             order.tanggalPemasangan
@@ -507,6 +449,11 @@ class StatusActivity : BaseActivity() {
                 tvBadge?.setTextColor(Color.parseColor("#DC2626"))
                 tvProgressLabel?.text = "Pesanan Dibatalkan"
             }
+            status.contains("tunda", ignoreCase = true) -> {
+                tvBadge?.setBackgroundResource(R.drawable.bg_badge_proses)
+                tvBadge?.setTextColor(Color.parseColor("#D97706"))
+                tvProgressLabel?.text = "Servis Ditunda"
+            }
             status.contains("proses", ignoreCase = true) || status.contains("diperbaiki", ignoreCase = true) || status.contains("dikerjakan", ignoreCase = true) -> {
                 tvBadge?.setBackgroundResource(R.drawable.bg_badge_proses)
                 tvBadge?.setTextColor(Color.parseColor("#EA580C"))
@@ -547,10 +494,11 @@ class StatusActivity : BaseActivity() {
         val s = status.lowercase()
         return when {
             s.contains("dibatalkan") || s.contains("ditolak") -> 0 to "Pesanan Dibatalkan"
+            s.contains("ditunda") || s.contains("perlu diubah") -> 50 to "Pemasangan Ditunda"
             s.contains("menunggu konfirmasi") -> 20 to "Menunggu Konfirmasi"
             s.contains("diterima") || s.contains("dikonfirmasi") -> 40 to "Pesanan Diterima"
             s.contains("ditugaskan") -> 60 to "Teknisi Ditugaskan"
-            s.contains("menuju") || s.contains("dalam proses") || s.contains("dalam pengerjaan") -> 80 to "Dalam Proses Pemasangan"
+            s.contains("menuju") || s.contains("dalam proses") || s.contains("dalam pengerjaan") || s.contains("sedang dikerjakan") -> 80 to "Dalam Proses Pemasangan"
             s.contains("selesai") || s.contains("aktif") || s.contains("terpasang") -> 100 to "Pemasangan Selesai"
             else -> 20 to status.ifBlank { "Menunggu Konfirmasi" }
         }
@@ -574,6 +522,7 @@ class StatusActivity : BaseActivity() {
             s.contains("tiket diterima") || s.contains("menunggu konfirmasi") -> 15 to "Menunggu Konfirmasi"
             s.contains("diterima") || s.contains("menunggu pemeriksaan") -> 30 to "Pesanan Diterima"
             s.contains("ditugaskan") -> 45 to "Teknisi Ditugaskan"
+            s.contains("tunda") -> 55 to "Ditunda"
             s.contains("menuju") -> 60 to "Teknisi Menuju Lokasi"
             s.contains("sedang diperbaiki") || s.contains("sedang dikerjakan") || s.contains("dalam proses") -> 75 to "Dalam Proses Perbaikan"
             s.contains("persetujuan") -> 85 to "Menunggu Persetujuan Biaya"

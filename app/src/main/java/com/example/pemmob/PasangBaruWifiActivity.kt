@@ -88,7 +88,9 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
     private var selectedKecamatan = "Kecamatan Bengkalis"
     private var selectedKabupatenProvinsi = "Kab. Bengkalis, Riau"
     private var selectedAddress = "Jl. Jend. Sudirman, Bengkalis Kota, Kec. Bengkalis, Kab. Bengkalis, Riau 28711"
-    private var isLocationValid = true
+    private var isLocationValid = false
+    private var isCoverageChecked = false
+    private var hasClickedLokasiSaya = false
 
     // Data Step 3: Data Diri Pemohon
     private var namaPemohon = ""
@@ -96,6 +98,7 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
     private var emailPemohon = ""
     private var alamatPemasangan = ""
     private var catatanLokasi = ""
+    private var lastSyncedLocationAddress = ""
 
     // Data Step 4: Jadwal Instalasi
     private var selectedTanggal = ""
@@ -184,7 +187,11 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
                 goToStep(2)
             }
             2 -> {
-                // Step 2: Validasi apakah lokasi berada di wilayah Kecamatan Bengkalis
+                // Step 2: Pastikan ketersediaan jaringan sudah dicek dan tercover wilayah Kecamatan Bengkalis
+                if (!isCoverageChecked) {
+                    Toast.makeText(this, "Silakan klik Cek Ketersediaan Jaringan terlebih dahulu", Toast.LENGTH_SHORT).show()
+                    return
+                }
                 if (!isLocationValid) {
                     showWilayahWarningDialog()
                     return
@@ -269,6 +276,9 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
 
     private fun goToStep(targetStep: Int) {
         currentStep = targetStep
+        if (targetStep == 3) {
+            syncAlamatFromLokasi(force = false)
+        }
         updateStepperUI(targetStep)
     }
 
@@ -370,10 +380,10 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
             else -> "Lanjutkan"
         }
 
-        // Tombol lanjutkan hanya aktif jika lokasi valid saat berada di step 2
+        // Tombol lanjutkan hanya aktif jika jaringan sudah dicek dan tercover saat berada di step 2
         if (step == 2) {
-            btnNextStep?.isEnabled = isLocationValid
-            findViewById<MaterialButton>(R.id.btnGunakanLokasiIni)?.isEnabled = isLocationValid
+            btnNextStep?.isEnabled = isCoverageChecked && isLocationValid
+            findViewById<MaterialButton>(R.id.btnGunakanLokasiIni)?.isEnabled = true
         } else {
             btnNextStep?.isEnabled = true
         }
@@ -465,25 +475,10 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
             checkLocationPermissionAndMove()
         }
 
-        // Tombol Gunakan Lokasi Ini
+        // Tombol Cek Ketersediaan Jaringan (generate lokasi otomatis + validasi cakupan)
         findViewById<MaterialButton>(R.id.btnGunakanLokasiIni)?.setOnClickListener {
-            if (!isLocationValid) {
-                showWilayahWarningDialog()
-            } else {
-                Toast.makeText(this, "Lokasi terpilih: $selectedKelurahan", Toast.LENGTH_SHORT).show()
-                goToStep(3)
-            }
+            checkLocationPermissionAndMove()
         }
-
-        // Quick Location Chips untuk wilayah Kecamatan Bengkalis
-        findViewById<View>(R.id.chipBengkalisKota)?.setOnClickListener { moveCameraTo(1.4812, 102.1334, 16.0f) }
-        findViewById<View>(R.id.chipDamon)?.setOnClickListener { moveCameraTo(1.4725, 102.1265, 16.0f) }
-        findViewById<View>(R.id.chipWonobari)?.setOnClickListener { moveCameraTo(1.4780, 102.1450, 16.0f) }
-        findViewById<View>(R.id.chipKelapapati)?.setOnClickListener { moveCameraTo(1.4880, 102.1220, 16.0f) }
-        findViewById<View>(R.id.chipAirPutih)?.setOnClickListener { moveCameraTo(1.4650, 102.1480, 16.0f) }
-
-        // Validasi inisial posisi Bengkalis Kota
-        onCoordinateSelected(selectedLat, selectedLng)
     }
 
     override fun onMapReady(map: GoogleMap) {
@@ -521,6 +516,7 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
 
         // 5. Listener saat kamera peta digeser dan berhenti (mengambil titik koordinat di tengah peta)
         map.setOnCameraIdleListener {
+            if (!hasClickedLokasiSaya) return@setOnCameraIdleListener
             val center = map.cameraPosition.target
             onCoordinateSelected(center.latitude, center.longitude)
         }
@@ -561,11 +557,17 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
         fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
             .addOnSuccessListener { location: Location? ->
                 if (location != null) {
+                    hasClickedLokasiSaya = true
+                    isCoverageChecked = true
+                    findViewById<View>(R.id.cardRincianAlamatPeta)?.visibility = View.VISIBLE
                     moveCameraTo(location.latitude, location.longitude, 16.5f)
                     Toast.makeText(this, "Lokasi GPS berhasil diterapkan", Toast.LENGTH_SHORT).show()
                 } else {
                     fusedLocationClient.lastLocation.addOnSuccessListener { lastLoc ->
                         if (lastLoc != null) {
+                            hasClickedLokasiSaya = true
+                            isCoverageChecked = true
+                            findViewById<View>(R.id.cardRincianAlamatPeta)?.visibility = View.VISIBLE
                             moveCameraTo(lastLoc.latitude, lastLoc.longitude, 16.5f)
                         } else {
                             Toast.makeText(this, "Pastikan GPS aktif pada perangkat Anda", Toast.LENGTH_SHORT).show()
@@ -652,6 +654,7 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
                     selectedAddress = if (fullAddress.contains("bengkalis", ignoreCase = true)) fullAddress else "$selectedJalan, $selectedKelurahan, Kec. Bengkalis, Kab. Bengkalis, Riau"
 
                     displayValidationSuccess(selectedJalan, selectedKelurahan, selectedKecamatan, selectedKabupatenProvinsi, selectedAddress)
+                    syncAlamatFromLokasi(force = false)
                 } else {
                     isLocationValid = false
                     selectedJalan = namaJalan
@@ -663,9 +666,8 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
                     displayValidationFailed(selectedJalan, selectedKelurahan, selectedKecamatan, selectedKabupatenProvinsi, selectedAddress)
                 }
 
-                findViewById<MaterialButton>(R.id.btnGunakanLokasiIni)?.isEnabled = isLocationValid
                 if (currentStep == 2) {
-                    findViewById<MaterialButton>(R.id.btnNextStep)?.isEnabled = isLocationValid
+                    findViewById<MaterialButton>(R.id.btnNextStep)?.isEnabled = isCoverageChecked && isLocationValid
                 }
             }
         }.start()
@@ -742,7 +744,6 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
     private fun setupStep3DataDiri() {
         val etNama = findViewById<EditText>(R.id.etNama)
         val etNoHp = findViewById<EditText>(R.id.etNoHp)
-        val etAlamat = findViewById<EditText>(R.id.etAlamat)
 
         if (SessionManager.userName.isNotBlank()) {
             etNama?.setText(SessionManager.userName)
@@ -750,8 +751,18 @@ class PasangBaruWifiActivity : AppCompatActivity(), OnMapReadyCallback {
         if (SessionManager.userPhone.isNotBlank()) {
             etNoHp?.setText(SessionManager.userPhone)
         }
-        if (SessionManager.userAlamat.isNotBlank()) {
-            etAlamat?.setText(SessionManager.userAlamat)
+        syncAlamatFromLokasi(force = true)
+    }
+
+    // NOTE: Mengisi alamat Step 3 secara otomatis sesuai titik lokasi yang dipilih pada Step 2
+    private fun syncAlamatFromLokasi(force: Boolean) {
+        if (!isLocationValid || selectedAddress.isBlank()) return
+        val etAlamat = findViewById<EditText>(R.id.etAlamat) ?: return
+        val currentAlamat = etAlamat.text?.toString()?.trim().orEmpty()
+        if (force || currentAlamat.isBlank() || currentAlamat == lastSyncedLocationAddress) {
+            etAlamat.setText(selectedAddress)
+            alamatPemasangan = selectedAddress
+            lastSyncedLocationAddress = selectedAddress
         }
     }
 

@@ -141,14 +141,6 @@ class TagihanWifiActivity : BaseActivity() {
         findViewById<View>(R.id.btnNotifStatus)?.setOnClickListener {
             startActivity(Intent(this, NotifikasiActivity::class.java))
         }
-
-        findViewById<LinearLayout>(R.id.btnUnduhRekap)?.setOnClickListener {
-            if (activeServicesList.isEmpty()) {
-                Toast.makeText(this, "Tidak ada data tagihan untuk diunduh.", Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(this, "Mengunduh rekap riwayat tagihan & pembayaran...", Toast.LENGTH_LONG).show()
-            }
-        }
     }
 
     private fun listenTagihanData() {
