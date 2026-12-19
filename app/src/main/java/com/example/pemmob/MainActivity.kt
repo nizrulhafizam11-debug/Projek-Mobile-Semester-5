@@ -448,7 +448,6 @@ class MainActivity : BaseActivity() {
             }
             startActivity(intent)
             applyTransition(0, 0)
-            finish()
         }
     }
 
