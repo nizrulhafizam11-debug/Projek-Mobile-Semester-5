@@ -1,26 +1,69 @@
 {
   "rules": {
-    ".read": true,  // 2026-7-26
-    ".write": true,  // 2026-7-26
-    
+    ".read": false,
+    ".write": false,
+
     "users": {
-      ".indexOn": ["email"]
+      ".indexOn": ["email", "nomorHP"],
+      ".read": true,
+      "$userId": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['userid', 'email'])"
+      }
     },
     "order_wifi": {
-      ".indexOn": ["userId"]
+      ".indexOn": ["userId"],
+      ".read": true,
+      "$orderId": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['userId'])"
+      }
     },
     "servis_komputer": {
-      ".indexOn": ["userId"]
+      ".indexOn": ["userId"],
+      ".read": true,
+      "$servisId": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['userId'])"
+      }
     },
     "keluhan": {
-      ".indexOn": ["userId"]
+      ".indexOn": ["userId"],
+      ".read": true,
+      "$keluhanId": {
+        ".write": "newData.exists()"
+      }
     },
     "notifikasi": {
-      ".indexOn": ["userId"]
+      ".indexOn": ["userId"],
+      ".read": true,
+      "$notifId": {
+        ".write": "newData.exists()"
+      }
     },
     "transaksi": {
-      ".indexOn": ["userId"]
+      ".indexOn": ["userId"],
+      ".read": true,
+      "$trxId": {
+        ".write": "newData.exists()"
+      }
     },
-      
+    "tagihan_wifi": {
+      ".indexOn": ["userId"],
+      ".read": true,
+      "$invoiceId": {
+        ".write": "newData.exists()"
+      }
+    },
+    "chatRooms": {
+      ".read": true,
+      "$roomId": {
+        ".write": "newData.exists()"
+      }
+    },
+    "counters": {
+      ".read": true,
+      ".write": true
+    }
   }
 }
