@@ -53,7 +53,13 @@ class MainActivity : BaseActivity() {
 
     // NOTE: Memuat data status aktivitas pesanan asli dari Firebase Realtime Database
     private fun loadRealtimeActivity() {
-        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val currentUserId = SessionManager.userId
+        if (currentUserId.isBlank()) {
+            cachedWifiOrders = emptyList()
+            cachedServisOrders = emptyList()
+            updateLatestActivity()
+            return
+        }
 
         // Listener Realtime Order WiFi
         wifiController.getOrderWifiRealtimeByUser(
@@ -315,7 +321,7 @@ class MainActivity : BaseActivity() {
         }
         findViewById<FrameLayout>(R.id.btnTopProfile)?.setOnClickListener {
             startActivity(Intent(this, ProfilActivity::class.java))
-            overridePendingTransition(0, 0)
+            disablePendingTransition()
             finish()
         }
 
@@ -345,7 +351,7 @@ class MainActivity : BaseActivity() {
         // Aktivitas Terbaru -> Navigasi ke StatusActivity atau Tracker
         findViewById<TextView>(R.id.tvLihatSemua)?.setOnClickListener {
             startActivity(Intent(this, StatusActivity::class.java))
-            overridePendingTransition(0, 0)
+            disablePendingTransition()
             finish()
         }
 
@@ -365,7 +371,7 @@ class MainActivity : BaseActivity() {
                 startActivity(intent)
             } else {
                 startActivity(Intent(this, StatusActivity::class.java))
-                overridePendingTransition(0, 0)
+                disablePendingTransition()
                 finish()
             }
         }
@@ -383,8 +389,7 @@ class MainActivity : BaseActivity() {
                 putExtra("EXTRA_IS_ONLINE", true)
             }
             startActivity(intent)
-            overridePendingTransition(0, 0)
-            finish()
+            disablePendingTransition()
         }
     }
 
@@ -567,9 +572,20 @@ class MainActivity : BaseActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
-        wifiController.removeListener("status_wifi_$currentUserId")
-        servisController.removeListener("status_servis_$currentUserId")
+        val currentUserId = SessionManager.userId
+        if (currentUserId.isNotBlank()) {
+            wifiController.removeListener("status_wifi_$currentUserId")
+            servisController.removeListener("status_servis_$currentUserId")
+        }
+    }
+
+    private fun disablePendingTransition() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
     }
 
     private fun showToast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()

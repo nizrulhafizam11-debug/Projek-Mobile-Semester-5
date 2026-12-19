@@ -77,6 +77,12 @@ class RegistrasiActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                binding.emailInput.error = "Format email tidak valid"
+                binding.emailInput.requestFocus()
+                return@setOnClickListener
+            }
+
             if (genderIndex == 0 || gender.isEmpty()) {
                 Toast.makeText(this, "Silakan pilih jenis kelamin", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener

@@ -309,7 +309,7 @@ class StatusActivity : BaseActivity() {
 
         btnChat?.setOnClickListener {
             startActivity(Intent(this, ChatActivity::class.java))
-            overridePendingTransition(0, 0)
+            disablePendingTransition()
         }
     }
 
@@ -374,7 +374,7 @@ class StatusActivity : BaseActivity() {
         btnChat?.setOnClickListener {
             dialog.dismiss()
             startActivity(Intent(this, ChatActivity::class.java))
-            overridePendingTransition(0, 0)
+            disablePendingTransition()
         }
 
         dialog.setContentView(view)
@@ -485,6 +485,15 @@ class StatusActivity : BaseActivity() {
 
         btnChat?.setOnClickListener {
             startActivity(Intent(this, ChatActivity::class.java))
+            disablePendingTransition()
+        }
+    }
+
+    private fun disablePendingTransition() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+        } else {
+            @Suppress("DEPRECATION")
             overridePendingTransition(0, 0)
         }
     }

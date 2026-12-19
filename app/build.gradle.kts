@@ -12,7 +12,8 @@ val localProperties = Properties().apply {
     }
 }
 val mapsApiKey: String = localProperties.getProperty("MAPS_API_KEY")
-    ?: "AIzaSyBmR5Dn7q3t6MnV-o55KTGqxvBNJHEGIRk"
+    ?: System.getenv("MAPS_API_KEY")
+    ?: ""
 
 android {
     namespace = "com.example.pemmob"

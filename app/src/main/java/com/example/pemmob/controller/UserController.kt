@@ -158,7 +158,7 @@ class UserController {
             .addOnSuccessListener { snap ->
                 val user = snap.children.mapNotNull {
                     it.getValue(User::class.java)
-                }.firstOrNull { it.password == hashed || it.password == password }
+                }.firstOrNull { it.password == hashed }
 
                 if (user != null) {
                     onSuccess(user)
@@ -172,7 +172,7 @@ class UserController {
                     .addOnSuccessListener { snapHp ->
                         val userByPhone = snapHp.children.mapNotNull {
                             it.getValue(User::class.java)
-                        }.firstOrNull { it.password == hashed || it.password == password }
+                        }.firstOrNull { it.password == hashed }
 
                         if (userByPhone != null) {
                             onSuccess(userByPhone)

@@ -11,7 +11,7 @@
 
     <application
         android:name="com.example.pemmob.controller.MyApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -36,54 +36,54 @@
         
         <activity
             android:name=".MainActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".StatusActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity android:name=".RegistrasiActivity" />
         <activity android:name=".KonfirmasiRegistrasiActivity" />
         <activity
             android:name=".ChatActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".DaftarChatActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".ProfilActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity android:name=".UpdateProfileActivity" />
         <activity android:name=".PengaturanActivity" />
         <activity
             android:name=".NotifikasiActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".ServiceKomputerActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity android:name=".TrackerActivity" />
         <activity
             android:name=".InternetWifiActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".PasangBaruWifiActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".UpgradePaketWifiActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".TagihanWifiActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".BayarWifiActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".HasilPembayaranWifiActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".PilihWifiUpgradeActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity
             android:name=".CekBantuanActivity"
-            android:exported="true" />
+            android:exported="false" />
         <activity android:name=".PilihMasalahActivity" />
         <activity android:name=".PertanyaanDiagnosisActivity" />
         <activity android:name=".HasilDiagnosisActivity" />
