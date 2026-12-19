@@ -79,7 +79,13 @@ class MainActivity : BaseActivity() {
 
     // NOTE: Memuat data status aktivitas pesanan asli dari Firebase Realtime Database
     private fun loadRealtimeActivity() {
-        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
+        val currentUserId = SessionManager.userId
+        if (currentUserId.isBlank()) {
+            cachedWifiOrders = emptyList()
+            cachedServisOrders = emptyList()
+            updateLatestActivity()
+            return
+        }
 
         // Listener Realtime Order WiFi
         wifiController.getOrderWifiRealtimeByUser(
@@ -641,9 +647,11 @@ class MainActivity : BaseActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        val currentUserId = if (SessionManager.userId.isNotBlank()) SessionManager.userId else "U002"
-        wifiController.removeListener("status_wifi_$currentUserId")
-        servisController.removeListener("status_servis_$currentUserId")
+        val currentUserId = SessionManager.userId
+        if (currentUserId.isNotBlank()) {
+            wifiController.removeListener("status_wifi_$currentUserId")
+            servisController.removeListener("status_servis_$currentUserId")
+        }
         notifikasiController.removeAllListeners()
     }
 
