@@ -63,30 +63,39 @@ abstract class BaseActivity : AppCompatActivity() {
         navHome.setOnClickListener {
             if (activeNavTab() != 0) {
                 startActivity(Intent(this, MainActivity::class.java))
-                overridePendingTransition(0, 0)
+                disablePendingTransition()
                 finish()
             }
         }
         navStatus.setOnClickListener {
             if (activeNavTab() != 1) {
                 startActivity(Intent(this, StatusActivity::class.java))
-                overridePendingTransition(0, 0)
+                disablePendingTransition()
                 finish()
             }
         }
         navChat.setOnClickListener {
             if (activeNavTab() != 2) {
                 startActivity(Intent(this, DaftarChatActivity::class.java))
-                overridePendingTransition(0, 0)
+                disablePendingTransition()
                 finish()
             }
         }
         navProfil.setOnClickListener {
             if (activeNavTab() != 3) {
                 startActivity(Intent(this, ProfilActivity::class.java))
-                overridePendingTransition(0, 0)
+                disablePendingTransition()
                 finish()
             }
+        }
+    }
+
+    private fun disablePendingTransition() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
         }
     }
 }
