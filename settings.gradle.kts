@@ -24,5 +24,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "pemmob"
 include(":app")
-include(":teknisi")
-project(":teknisi").projectDir = file("AplikasiTeknisi/app")
